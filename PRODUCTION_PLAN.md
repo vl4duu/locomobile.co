@@ -1,14 +1,15 @@
 # Production-Ready Plan — Locomobile
 
 Single source of truth. Merges the original spec + per-task prompts. Status reflects state on `main` (frontend
-`locomobile.co` + backend `locomobile.co-api`) as of 2026-06-06.
+`locomobile.co` + backend `locomobile.co-api`) as of 2026-06-06; rows 5–6 updated 2026-12-12 from git history.
 
 Critical path: **2 → 3 → 4 → 5 → 6 → launch**. Tasks 7/8/9/10 parallel-safe after 5.
 
 **Backend note:** Tasks 5 & 6 now live alongside `locomobile.co-api/PROFIT_TRACKING_DESIGN.md`, which is the
 authoritative design for order persistence + fulfillment. Where the two docs disagree (notably Task 6 queue
-architecture), the profit-tracking design wins — see Task 6. Only **step 1 of that design's rollout (DB foundation)**
-has actually landed so far; the rest is unbuilt despite the DB being connected.
+architecture), the profit-tracking design wins — see Task 6. Landed as of 2026-12-12:
+rollout steps 1, 4, 5, 6 and the Printify half of step 2. Not built: Stripe fee capture (step 3, with its columns)
+and the CSV export (step 7).
 
 ---
 
@@ -20,8 +21,8 @@ has actually landed so far; the rest is unbuilt despite the DB being connected.
 | 2  | Catalog rewrite (one card per product, matte hero)         | done — whole card clickable/focusable, hover rotates image, price kept by decision                                                                                |
 | 3  | Details rewrite (optional phone, optgroup, OOS states)     | implemented + generalized for any product (hoodie sizes etc.): product-driven labels, manufacturer grouping only when values look like phones, per-option stock greyout, image follows best enabled variant. Build green; browser smoke-test pending |
 | 4  | Cart shape + persistence + revalidation                    | implemented — `{productId,variantId,quantity}` shape, qty controls, localStorage + cross-tab sync, hydrate revalidation; `PayList` shows unavailable/price-change notices. Browser smoke-test pending |
-| 5  | Backend contract (server-priced Stripe, webhook sig, CORS) | partial — CORS locked; Postgres+Flask-Migrate landed; variant-revalidation endpoint added (`GET /…/variants/:id`, 60s cache); **still trusts client price**, webhook sig header bug, qty hardcoded to 1 |
-| 6  | Post-checkout (webhook → Printify, retry/refund)           | not started — architecture changed: **inline-in-webhook, not BullMQ** (see PROFIT_TRACKING_DESIGN). `create_printify_order()` exists but is never called          |
+| 5  | Backend contract (server-priced Stripe, webhook sig, CORS) | done — checkout re-priced server-side from Printify, quantity validated, webhook signature header fixed (API `8352dba`); GBP checkout (`2a8b133`); frontend sends `{productId,variantId,quantity}` (`e50eade`); CORS locked; Postgres+Flask-Migrate; variant-revalidation endpoint |
+| 6  | Post-checkout (webhook → Printify, retry/refund)           | partial — webhook writes the `Purchase` row, then creates the Printify order; Stripe retries on failure (API `2d161d5`); Printify cost webhook (`d80ed8d`, `7889b79`); order confirmation page + `GET /api/purchase/:id` (`9cfec94`, API `53b0fc4`). **Open:** fulfillment state + failure handling (Printify orders go straight to production), refund on failure |
 | 7  | SEO (vite-ssg, @unhead, JSON-LD, sitemap)                  | not started                                                                                                                                                       |
 | 8  | Observability (Sentry, GA4 Consent Mode v2, banner)        | not started                                                                                                                                                       |
 | 9  | Legal pages (Termly: privacy/ToS/refund/shipping/cookie)   | not started                                                                                                                                                       |
