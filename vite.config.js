@@ -14,21 +14,13 @@ export default defineConfig({
     }
   },
   server: {
+    // Used only when VITE_API_BASE_URL is empty. Always the local API, never production:
+    // a dev build must not be able to create real checkout sessions or orders by accident.
     proxy: {
       '/api': {
-        target: 'https://locomobile-co-api.onrender.com',
+        target: 'http://127.0.0.1:5001',
         changeOrigin: true,
-        secure: false,
-        rewrite: (path) => path.replace(/^\/api/, '/api')
       }
     }
   },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-    }
-  }
 })
