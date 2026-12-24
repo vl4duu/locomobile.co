@@ -27,6 +27,7 @@ and the CSV export (step 7).
 | 8  | Observability (Sentry, GA4 Consent Mode v2, banner)        | not started                                                                                                                                                       |
 | 9  | Legal pages (Termly: privacy/ToS/refund/shipping/cookie)   | not started                                                                                                                                                       |
 | 10 | Performance (`loading="lazy"`) + Playwright e2e            | not started                                                                                                                                                       |
+| 11 | Local currency and cookie consent                          | designed, not started: `CURRENCY_AND_CONSENT_DESIGN.md`. **Live bug:** the shop shows `$` but checkout charges GBP |
 
 ---
 
@@ -278,7 +279,7 @@ Frontend → Render backend → Stripe Checkout → Printify.
     - Details: dynamic `title` = product title; `description` = first 160 chars of `product.body_html` stripped of HTML;
       `og:image` = matte default image.
 - **JSON-LD `Product`:**
-    - Prerender → `AggregateOffer { priceCurrency: 'USD', lowPrice, highPrice, offerCount }` over enabled variants (no
+    - Prerender → `AggregateOffer { priceCurrency: 'GBP', lowPrice, highPrice, offerCount }` over enabled variants (no
       specific phone known).
     - After hydration + full combo valid → swap to single
       `Offer { price, priceCurrency, availability, sku: variantId }`. Watcher on `selectedVariant`.
@@ -294,6 +295,8 @@ Frontend → Render backend → Stripe Checkout → Printify.
 - **Sentry FE:** `@sentry/vue`, init after `app.use(router)`. `tracesSampleRate: 0.1`,
   `environment: import.meta.env.MODE`. Wire to vue-router for transaction names. Gate init on `import.meta.env.PROD`.
 - **Sentry BE:** `@sentry/node` at server start. Tracing middleware before routes, error handler after.
+- **Superseded for consent:** `CURRENCY_AND_CONSENT_DESIGN.md` replaces the two bullets below. Don't load Google's
+  script until the visitor accepts.
 - **GA4 + Consent Mode v2:** in `index.html` head, after gtag is defined, call
   `gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })`
   **before** `gtag('config', 'G-XXXX')`. Otherwise GA fires before consent → legal exposure.
@@ -348,7 +351,7 @@ Frontend → Render backend → Stripe Checkout → Printify.
 - **No backend rate limit** on checkout endpoint at launch.
 - **No custom transactional email** — Stripe automatic receipt only.
 - **No image CDN** — required before adding `srcset`.
-- **Multi-currency / i18n:** out of scope.
+- **Local currency:** planned, see `CURRENCY_AND_CONSENT_DESIGN.md`. Translation is still out of scope.
 
 ---
 
