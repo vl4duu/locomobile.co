@@ -1,14 +1,15 @@
 # Production-Ready Plan — Locomobile
 
 Single source of truth. Merges the original spec + per-task prompts. Status reflects state on `main` (frontend
-`locomobile.co` + backend `locomobile.co-api`) as of 2026-06-06.
+`locomobile.co` + backend `locomobile.co-api`) as of 2026-06-06; rows 5–6 updated 2026-12-12 from git history.
 
 Critical path: **2 → 3 → 4 → 5 → 6 → launch**. Tasks 7/8/9/10 parallel-safe after 5.
 
 **Backend note:** Tasks 5 & 6 now live alongside `locomobile.co-api/PROFIT_TRACKING_DESIGN.md`, which is the
 authoritative design for order persistence + fulfillment. Where the two docs disagree (notably Task 6 queue
-architecture), the profit-tracking design wins — see Task 6. Only **step 1 of that design's rollout (DB foundation)**
-has actually landed so far; the rest is unbuilt despite the DB being connected.
+architecture), the profit-tracking design wins — see Task 6. Landed as of 2026-12-12:
+rollout steps 1, 4, 5, 6 and the Printify half of step 2. Not built: Stripe fee capture (step 3, with its columns)
+and the CSV export (step 7).
 
 ---
 
@@ -20,8 +21,8 @@ has actually landed so far; the rest is unbuilt despite the DB being connected.
 | 2  | Catalog rewrite (one card per product, matte hero)         | done — whole card clickable/focusable, hover rotates image, price kept by decision                                                                                |
 | 3  | Details rewrite (optional phone, optgroup, OOS states)     | implemented + generalized for any product (hoodie sizes etc.): product-driven labels, manufacturer grouping only when values look like phones, per-option stock greyout, image follows best enabled variant. Build green; browser smoke-test pending |
 | 4  | Cart shape + persistence + revalidation                    | implemented — `{productId,variantId,quantity}` shape, qty controls, localStorage + cross-tab sync, hydrate revalidation; `PayList` shows unavailable/price-change notices. Browser smoke-test pending |
-| 5  | Backend contract (server-priced Stripe, webhook sig, CORS) | partial — CORS locked; Postgres+Flask-Migrate landed; variant-revalidation endpoint added (`GET /…/variants/:id`, 60s cache); **still trusts client price**, webhook sig header bug, qty hardcoded to 1 |
-| 6  | Post-checkout (webhook → Printify, retry/refund)           | not started — architecture changed: **inline-in-webhook, not BullMQ** (see PROFIT_TRACKING_DESIGN). `create_printify_order()` exists but is never called          |
+| 5  | Backend contract (server-priced Stripe, webhook sig, CORS) | done — checkout re-priced server-side from Printify, quantity validated, webhook signature header fixed (API `8352dba`); GBP checkout (`2a8b133`); frontend sends `{productId,variantId,quantity}` (`e50eade`); CORS locked; Postgres+Flask-Migrate; variant-revalidation endpoint |
+| 6  | Post-checkout (webhook → Printify, retry/refund)           | partial — webhook writes the `Purchase` row, then creates the Printify order; Stripe retries on failure (API `2d161d5`); Printify cost webhook (`d80ed8d`, `7889b79`); order confirmation page + `GET /api/purchase/:id` (`9cfec94`, route `6119bf7`, API `53b0fc4`). **Open:** fulfillment state + failure handling (Printify orders go straight to production), refund on failure |
 | 7  | SEO (vite-ssg, @unhead, JSON-LD, sitemap)                  | not started                                                                                                                                                       |
 | 8  | Observability (Sentry, GA4 Consent Mode v2, banner)        | not started                                                                                                                                                       |
 | 9  | Legal pages (Termly: privacy/ToS/refund/shipping/cookie)   | not started                                                                                                                                                       |
@@ -221,14 +222,12 @@ Frontend → Render backend → Stripe Checkout → Printify.
 - ✅ CORS locked (localhost:5173/5174 + locomobile.co + www). No `*`.
 - ✅ Postgres + Flask-Migrate wired, baseline `Purchase` migration applied (= profit-tracking rollout step 1).
 - ✅ Webhook writes a `Purchase` row, idempotent on `stripe_session_id`.
-- ❌ **Server pricing missing** — `create_checkout_session` does `unit_amount: int(item.get('price', 2000))`, i.e. trusts
-  the client. Must refetch variant from Printify and price authoritatively. **The fraud window is still open.**
-- ❌ **Webhook signature header bug** — reads `request.headers.get('STRIPE_SIGNATURE')`; Stripe sends `Stripe-Signature`
-  and Werkzeug treats `_` ≠ `-`, so this is always `None` → every webhook 400s. Fix to `Stripe-Signature`.
+- ✅ Checkout priced server-side: the variant is refetched from Printify and the client's price is ignored (`8352dba`).
+- ✅ Webhook reads the `Stripe-Signature` header (`8352dba`).
 - ✅ `GET /api/products/:productId/variants/:variantId` revalidation endpoint added (returns `{enabled, price}`, 60s TTL cache shared with `get_product`).
-- ❌ Quantity hardcoded to `1` in checkout line items.
-- ❌ Items metadata (`{productId, variantId, quantity}`) not stashed on the session → webhook can't build a Printify
-  order (blocks Task 6 / profit step 5).
+- ✅ Quantity taken from the cart and validated.
+- ✅ Items (`{productId, variantId, quantity}`) stashed in the session metadata, which the webhook uses to build the
+  Printify order.
 - ⚠ Env var name drift vs design: code uses `PRINTIFY_API_KEY` / `FRONTEND_URL`; design names `PRINTIFY_API_TOKEN` /
   `FRONTEND_ORIGIN`. Pick one and align both docs.
 
@@ -244,7 +243,7 @@ Frontend → Render backend → Stripe Checkout → Printify.
 > inside
 > the webhook is acceptable at this volume.
 
-- **Webhook handler** `POST /api/webhook` after `constructEvent` (fix the sig header first — see Task 5):
+- **Webhook handler** `POST /api/webhook` after `constructEvent` (sig header fixed — see Task 5):
     - `checkout.session.completed` → write/locate the `Purchase` row (idempotent on `stripe_session_id`), then call
       `create_printify_order()` inline.
     - Else 200 OK and ignore.
