@@ -292,7 +292,7 @@ Frontend → Render backend → Stripe Checkout → Printify.
 
 **Depends on:** 5 (parallel-safe).
 
-- **Sentry FE:** `@sentry/vue`, init after `app.use(router)`. `tracesSampleRate: 0.1`,
+- **Sentry FE:** only after the visitor accepts (`CURRENCY_AND_CONSENT_DESIGN.md`). `@sentry/vue`, init after `app.use(router)`. `tracesSampleRate: 0.1`,
   `environment: import.meta.env.MODE`. Wire to vue-router for transaction names. Gate init on `import.meta.env.PROD`.
 - **Sentry BE:** `@sentry/node` at server start. Tracing middleware before routes, error handler after.
 - **Superseded for consent:** `CURRENCY_AND_CONSENT_DESIGN.md` replaces the two bullets below. Don't load Google's
@@ -322,6 +322,8 @@ Frontend → Render backend → Stripe Checkout → Printify.
   is in audited templates.
 - Routes: `/privacy`, `/terms`, `/refunds`, `/shipping`, `/cookies`.
 - Footer with all 5 links + `Contact: <email>`.
+- If the consent widget ships first, the footer and `/cookies` already exist: replace the page's text with Termly's and
+  keep its table (`CURRENCY_AND_CONSENT_DESIGN.md`).
 - Stripe dashboard → Settings → Branding → Public details → Privacy + ToS URLs.
 
 ---
@@ -375,4 +377,4 @@ Frontend → Render backend → Stripe Checkout → Printify.
 
 ## Tracking
 
-Flip statuses in the snapshot table as tasks land. When all 10 are done, deferred items become the next backlog.
+Flip statuses in the snapshot table as tasks land. When all 11 are done, deferred items become the next backlog.

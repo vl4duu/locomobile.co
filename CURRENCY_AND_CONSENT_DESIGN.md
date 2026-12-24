@@ -9,13 +9,16 @@ The price tag is only the visible part.
 
 1. **The shop shows dollars and checkout charges pounds.** The `$` is hardcoded in `ProductCatalog.vue`,
    `ProductDetailsView.vue`, `PayList.vue` (twice) and the price-change notice in `cart.js`. Checkout sends the same
-   number to Stripe as `gbp` (API `2a8b133`, 2026-10-13). A sweatshirt shown at $140.00 is charged at £140.00.
+   number to Stripe as `gbp` (API `2a8b133`, 2026-10-13). The cart icon in the nav bar is a dollar sign too. A sweatshirt shown at $140.00 is charged at £140.00.
 2. **No price says what currency it's in.** Printify sends a bare number, the API passes it on, and each side guesses.
    That's how problem 1 happened, and converting on top of a guess would make it worse.
 3. **The accounts mix currencies.** `PROFIT_TRACKING_DESIGN.md` says to store everything in USD, but sales are now
    in GBP. Its formula, `amount_total - stripe_fee - printify_cost - printify_shipping_cost`, would subtract dollar
    costs from pound sales.
 4. **There's no consent system**, and analytics (Task 8) can't start without one.
+
+5. **Production costs are public.** `GET /api/products/:id` returns Printify's raw product, including `cost` for every
+   variant (seen on the live API, 2026-12-24). Anyone can work out the margin. Nothing in the shop reads it.
 
 ## Rules
 
@@ -71,11 +74,18 @@ ships first. No CORS or environment variable changes.
 | `GET /api/products`, `GET /api/products/:id`, `GET /api/products/:id/variants/:variantId` | Optional `?currency=ron`. Prices come back in that currency's smallest unit, and each product or variant carries `currency`. An unsupported currency → `400` |
 | `POST /api/create-checkout-session` | Optional `currency` and `expectedTotal`. The API prices the order itself. If its total differs from `expectedTotal`, it returns `409 {"error": …, "code": "price_changed"}` and creates no session. An unsupported currency → `400` |
 
+**This changes a guardrail, so it needs Vlad's approval.** `AGENTIC_WORKFLOW.md` §6 says "Currency is `gbp`" and "The
+price comes only from Printify `variant.price`". Proposed wording, to merge before step 2: *"The price is worked out
+only on the server: Printify `variant.price` × the API's rate table. Currency comes from a fixed list and defaults to
+`gbp`."* The other rules for that route stay as they are.
+
 To watch for when building:
 
 - `fetch_product()` returns a cached object. Convert a **copy**, or the next visitor gets a converted price converted again.
 - Turn Adaptive Pricing off on each session (`adaptive_pricing[enabled]=false`), so Stripe can't convert a second time.
   Check in test mode that it works with the pinned `stripe==7.11.0`.
+- `GET /api/products/:id` must return only the fields the shop uses, without `cost`. Otherwise an unconverted cost would
+  sit next to a converted price.
 - The checkout route has **no tests today**. They come first.
 
 ### Frontend changes
@@ -83,6 +93,9 @@ To watch for when building:
 - One `formatPrice(amount, currency)` built on `Intl.NumberFormat`, used everywhere. No currency symbols in templates.
 - Changing currency refetches prices. Cart items store their `currency`; an item in another currency (or from before
   this change) shows no price until it's refreshed.
+- **Checkout stays disabled until every item has a price in the selected currency.** Today a failed refresh is ignored,
+  and an item without a price counts as 0 in the total.
+- The shop always sends `currency` and `expectedTotal`.
 - On `409`, refresh the cart, say that prices changed, and let the buyer confirm.
 - The order confirmation page already uses the currency from the order. It moves to `formatPrice`.
 
@@ -103,9 +116,12 @@ To watch for when building:
 | What | Where it goes | Consent |
 |---|---|---|
 | Cart (`localStorage`) | Stays in the browser | Not needed for the basket itself, see below |
+| Product images | `images-api.printify.com` | Needed to show the products. List it |
+| Product data and checkout | Our API, hosted by Render (`onrender.com`) | Needed for the shop to work. List it |
 | Dribbble logo on the loading screen | The visitor's browser contacts `cdn.dribbble.com` | **Remove it.** It's decoration, and it doesn't load anyway |
 | Stripe | Only after leaving for Stripe's own checkout page | Covered by Stripe's page. `@stripe/stripe-js` is installed but never used, so remove it |
 | Analytics | Not installed | **Needed** |
+| Error reports from the browser (Sentry, Task 8) | Not installed | Treat as **needed** |
 
 The same rules cover cookies and `localStorage`, so using one instead of the other changes nothing.
 
@@ -122,7 +138,7 @@ cart for longer than a visit: say so on the cookie page.
 ### The widget
 
 - A bar at the bottom of the page. **Accept** and **Reject** have the same size and weight. It doesn't block the shop.
-- Two categories: **Necessary** (always on, explained) and **Analytics** (off until accepted).
+- Two categories: **Necessary** (always on, explained) and **Analytics and error reports** (off until accepted).
 - A **"Cookie settings"** link in the footer reopens it, so changing your mind is as easy as choosing.
 - The choice is stored with a version number and a date. Ask again after 6 months, or when the categories change.
 - It's our own small Vue component (`src/consent.js` + `ConsentBanner.vue`). Two categories don't justify a paid service.
@@ -130,10 +146,13 @@ cart for longer than a visit: say so on the cookie page.
 - It works with a keyboard and a screen reader.
 
 **This changes Task 8.** That plan loads Google's script straight away with consent set to "denied", which still
-contacts Google before the visitor has chosen. Instead, **don't load the script at all until Accept**.
+contacts Google before the visitor has chosen. Instead, **don't load the script at all until Accept**. Browser-side
+Sentry follows the same rule. The cost is that we won't see errors from visitors who refuse. Sentry on the API isn't
+affected.
 
 The widget links to a cookie policy, which doesn't exist yet (Task 9). A short, accurate `/cookies` page listing the
-table above has to ship with it, along with a footer, which the site doesn't have.
+table above has to ship with it, along with a footer, which the site doesn't have. When Task 9 is done, Termly's text
+replaces ours on that page. The table stays, and Task 9 adds its links to the same footer.
 
 ## Order of work
 
@@ -141,13 +160,13 @@ Each step is its own PR and can go live alone.
 
 | # | What | Repo | Risk | Needs |
 |---|---|---|---|---|
-| 0 | **Stop the mismatch:** show `£` instead of `$` | frontend | yellow | Nothing. It matches what checkout charges today, whatever decision 1 turns out to be |
-| 1 | Tests for the checkout route | API | green | – |
-| 2 | Currency in the API: rate table, `?currency=`, checkout | API | **red** (money) | Decisions 1–3 |
+| 0 | **Stop the mismatch:** show `£` instead of `$`, and replace the dollar-sign cart icon | frontend | yellow | Vlad checks that Adaptive Pricing is off in the Stripe Dashboard, or Stripe could still offer lei. The change is right whatever decision 1 turns out to be |
+| 1 | Tests for the checkout route, and stop returning `cost` | API | yellow | – |
+| 2 | Currency in the API: rate table, `?currency=`, checkout | API | **red** (money) | Decisions 1–3, and the §6 change |
 | 3 | Country lookup, picker, cookie, `formatPrice` | frontend | yellow | Step 2 live |
-| 4 | Consent widget, footer, `/cookies` page, remove Dribbble and `stripe-js` | frontend | yellow | Decision 4 |
+| 4 | Consent widget, footer, `/cookies` page, remove Dribbble and `stripe-js` | frontend | yellow | – |
 | 5 | Accounts in GBP | API | **red** (schema) | Best soon after step 3 |
-| 6 | Analytics | frontend | yellow | Step 4 |
+| 6 | Analytics and browser error reports | frontend | yellow | Step 4 and decision 4 |
 
 Steps 1–3 and step 4 don't depend on each other.
 
@@ -157,7 +176,8 @@ Steps 1–3 and step 4 don't depend on each other.
   stale total → 409 with no Stripe session; no `currency` → GBP.
 - **Browser, in Stripe test mode:** for both currencies, the same total in the catalog, cart, Stripe page, confirmation
   page and `Purchase` row.
-- **Consent:** on a fresh visit and after Reject, there are no optional cookies and no requests to other companies.
+- **Consent:** on a fresh visit and after Reject, there are no optional cookies, and no requests to
+  any host that isn't listed as needed in the table above.
 - **Only Vlad can check:** a real visit from Romania, and how a RON payment arrives in Stripe.
 
 ## Decisions for Vlad
