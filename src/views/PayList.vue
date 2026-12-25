@@ -29,7 +29,7 @@
             <div class="item-info">
               <span class="item-name">{{ item.name }}</span>
               <span v-if="item._unavailable" class="item-status">NO LONGER AVAILABLE</span>
-              <span v-else class="item-price">${{ (item.price / 100).toFixed(2) }} each</span>
+              <span v-else class="item-price">{{ formatPrice(item.price, item.currency, item.decimals) }} each</span>
             </div>
 
             <div v-if="!item._unavailable" class="qty-controls">
@@ -45,7 +45,7 @@
         <div class="cart-footer">
           <div class="total">
             <span>TOTAL</span>
-            <span>${{ (cart.total / 100).toFixed(2) }}</span>
+            <span>{{ cart.formattedTotal }}</span>
           </div>
           <p v-if="cart.hasUnavailable" class="checkout-warning">
             Remove unavailable items to check out.
@@ -63,6 +63,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { cart, revalidateCart } from '@/cart';
+import { formatPrice } from '@/domain/price';
 
 const router = useRouter();
 import { API_BASE_URL } from '@/config';
