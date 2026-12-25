@@ -32,11 +32,6 @@
       <p class="loading-text">Great Things Take Time....</p>
     </div>
   </div>
-
-  <!-- dribbble -->
-  <a class="dribbble" href="https://dribbble.com/shots/5533600-Loading-boxes" target="_blank"><img
-      src="https://cdn.dribbble.com/assets/dribbble-ball-mark-2bd45f09c2fb58dbbfb44766d5d1d07c5a12972d602ef8b32204d28fa3dda554.svg"
-      alt=""></a>
 </template>
 
 <style>
@@ -218,18 +213,6 @@
   100% {
     transform: translate(100%, 100%);
   }
-}
-
-.dribbble {
-  position: fixed;
-  display: block;
-  right: 20px;
-  bottom: 20px;
-}
-
-.dribbble img {
-  display: block;
-  height: 28px;
 }
 </style>
 <script setup lang="ts">
