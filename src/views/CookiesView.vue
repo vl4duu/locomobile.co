@@ -83,8 +83,9 @@ const groups = [
         <h2>How we use cookies</h2>
         <h3>Strictly necessary</h3>
         <p>
-          These make core features work, including your cart, product images and secure payment. Because the shop
-          can't operate without them, they don't require your consent and can't be switched off in "Cookie settings".
+          These make core features work, including your cart, product images and secure payment. Parts of
+          the shop may not work properly without them, so they don't require your consent and can't be switched off
+          in "Cookie settings".
         </p>
         <h3>Analytics and performance (optional)</h3>
         <p>
