@@ -65,25 +65,33 @@ function formatDate(iso) {
   >
     <div class="consent-inner">
       <div class="consent-text">
-        <h2 id="consent-title">Cookies</h2>
+        <h2 id="consent-title">Your cookie choices</h2>
         <p>
-          We'd like to use optional cookies to see how the shop is used and to fix errors. They stay off
-          unless you accept. <router-link to="/cookies">What we store</router-link>
+          We use cookies and similar technologies that are necessary to run our shop. With your consent, we
+          would also use optional ones to understand how the shop is used and to fix errors. You can change
+          your choice at any time in "Cookie settings". Read our
+          <router-link to="/cookies">Cookie Notice</router-link>.
         </p>
         <details ref="categories">
-          <summary>The two categories</summary>
+          <summary>View categories</summary>
           <dl>
-            <dt>Necessary <span>Always on</span></dt>
-            <dd>Your cart, this choice, product pictures and payment. The shop doesn't work without them.</dd>
+            <dt>Strictly necessary <span>Always on</span></dt>
+            <dd>
+              Required for core features: your cart, your cookie choice, product images and secure payment.
+              They can't be switched off here.
+            </dd>
             <dt>
-              Analytics and error reports
+              Analytics and performance
               <span>{{ consentChoice?.analytics ? 'On' : 'Off' }}</span>
             </dt>
-            <dd>Which pages are visited, and what went wrong when something breaks. We don't run any of these yet.</dd>
+            <dd>
+              Would help us understand which pages are visited and find faults. None are in use at present; your
+              choice will apply if we introduce them.
+            </dd>
           </dl>
         </details>
         <p v-if="consentChoice">
-          You {{ consentChoice.analytics ? 'accepted' : 'rejected' }} optional cookies on
+          Your current choice: optional cookies {{ consentChoice.analytics ? 'accepted' : 'rejected' }} on
           {{ formatDate(consentChoice.date) }}.
         </p>
       </div>

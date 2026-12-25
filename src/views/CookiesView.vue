@@ -1,56 +1,59 @@
 <script setup>
-import { API_BASE_URL } from '@/config'
-
-// The host this build really calls, so the page can't fall out of step with it.
-const apiHost = new URL(API_BASE_URL || '/', window.location.origin).host
-
 // Everything the site stores or contacts. Keep it complete: add an entry in the
 // same change that adds a new host, cookie or localStorage key.
 const groups = [
   {
-    title: 'Saved in your browser',
+    title: 'Information stored on your device',
+    intro: 'We use your browser\'s local storage, which works in a similar way to a cookie, for the following:',
     entries: [
       {
-        name: 'Your cart',
-        where: 'Local storage, under the name "cart"',
-        purpose:
-          'Remembers the products, quantities and prices in your cart, so they are still there when you come back.',
+        name: 'Shopping cart',
+        where: 'Local storage: "cart"',
+        purpose: 'Keeps the products, quantities and prices in your cart, so they are still there when you return.',
         kept: 'Until you remove the items or clear your browser data.',
       },
       {
-        name: 'Your cookie choice',
-        where: 'Local storage, under the name "consent"',
-        purpose: 'Remembers whether you accepted or rejected optional cookies, and when.',
-        kept: 'We ask again after 6 months. The old choice is deleted on your first visit after that. We also ask again if the categories change.',
+        name: 'Cookie choice',
+        where: 'Local storage: "consent"',
+        purpose: 'Records whether you accepted or rejected optional cookies, and the date of your choice.',
+        kept: 'Valid for 6 months, then deleted the next time you visit, when we ask you again.',
       },
     ],
   },
   {
-    title: 'Other services your browser contacts',
-    intro: 'Like any website, each of these sees your IP address and browser type when your browser contacts it.',
+    title: 'Service providers',
+    intro:
+      'We rely on the providers below to run the shop. When your browser connects to one of them, it receives technical information such as your IP address and browser type. Each provider\'s own policy explains how it handles that information and how long it keeps it.',
     entries: [
       {
-        name: 'Product pictures',
-        where: 'images-api.printify.com (Printify, which makes our products)',
-        purpose:
-          'Shows the product pictures. Printify\'s network also sets a security cookie, "__cf_bm", which tells people from bots.',
-        kept: 'The cookie lasts 30 minutes. Printify decides how long it keeps its own records.',
-        link: { text: "Printify's privacy policy", href: 'https://printify.com/privacy-policy/' },
+        name: 'Netlify',
+        where: 'This website',
+        purpose: 'Hosts this website and delivers its pages to your browser.',
+        kept: 'Set by Netlify.',
+        link: { text: 'Netlify privacy policy', href: 'https://www.netlify.com/privacy/' },
       },
       {
-        name: "Our shop's server",
-        where: `${apiHost} (hosted by Render)`,
-        purpose: 'Sends the products and prices, starts your checkout, and shows your order confirmation.',
-        kept: 'It sets no cookies. Render decides how long it keeps its own connection records.',
-        link: { text: "Render's privacy policy", href: 'https://render.com/privacy' },
+        name: 'Render',
+        where: "Our shop's server",
+        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It does not set cookies.",
+        kept: 'Set by Render.',
+        link: { text: 'Render privacy policy', href: 'https://render.com/privacy' },
       },
       {
-        name: 'Payment',
-        where: "checkout.stripe.com (Stripe's checkout page)",
+        name: 'Printify',
+        where: 'images-api.printify.com',
         purpose:
-          "Takes your payment. Your browser contacts Stripe only after you press Checkout. You're then on Stripe's page, which sets its own cookies.",
-        kept: 'Stripe decides, and lists it in its cookie policy.',
-        link: { text: "Stripe's cookie policy", href: 'https://stripe.com/legal/cookies-policy' },
+          'Makes our products and supplies their images. A security cookie, "__cf_bm", is set to distinguish people from automated traffic.',
+        kept: '"__cf_bm" expires after 30 minutes. Other records: set by Printify.',
+        link: { text: 'Printify privacy policy', href: 'https://printify.com/privacy-policy/' },
+      },
+      {
+        name: 'Stripe',
+        where: 'checkout.stripe.com',
+        purpose:
+          'Processes your payment securely. Your browser connects to Stripe only when you proceed to checkout. Stripe sets its own cookies on its payment page.',
+        kept: 'Set by Stripe and listed in its cookie policy.',
+        link: { text: 'Stripe cookie policy', href: 'https://stripe.com/legal/cookies-policy' },
       },
     ],
   },
@@ -60,11 +63,35 @@ const groups = [
 <template>
   <div class="cookies-view">
     <div class="container">
-      <h1>Cookies</h1>
+      <h1>Cookie Notice</h1>
+      <!-- Change this date whenever the content of this page changes. -->
+      <p>Last updated: 25 December 2026</p>
       <p>
-        This page lists what the shop saves in your browser and which other services your browser contacts.
-        To change your mind at any time, use "Cookie settings" at the bottom of any page.
+        This notice explains how LocoMobile uses cookies and similar technologies, why we use them, and the
+        choices available to you.
       </p>
+
+      <section>
+        <h2>What are cookies?</h2>
+        <p>
+          Cookies are small text files that a website places on your device. Similar technologies, such as your
+          browser's local storage, do the same job in a different way. In this notice, "cookies" refers to both.
+        </p>
+      </section>
+
+      <section>
+        <h2>How we use cookies</h2>
+        <h3>Strictly necessary</h3>
+        <p>
+          These make core features work, including your cart, product images and secure payment. Because the shop
+          can't operate without them, they don't require your consent and can't be switched off in "Cookie settings".
+        </p>
+        <h3>Analytics and performance (optional)</h3>
+        <p>
+          These would help us understand how the shop is used and find faults. We don't use any at present. If we
+          introduce them, we will list them in this notice first, and they will run only with your consent.
+        </p>
+      </section>
 
       <section v-for="group in groups" :key="group.title">
         <h2>{{ group.title }}</h2>
@@ -72,11 +99,11 @@ const groups = [
         <article v-for="entry in group.entries" :key="entry.name">
           <h3>{{ entry.name }}</h3>
           <dl>
-            <dt>Where</dt>
+            <dt>Location</dt>
             <dd>{{ entry.where }}</dd>
-            <dt>Why</dt>
+            <dt>Purpose</dt>
             <dd>{{ entry.purpose }}</dd>
-            <dt>How long</dt>
+            <dt>Retention</dt>
             <dd>{{ entry.kept }}</dd>
           </dl>
           <a v-if="entry.link" :href="entry.link.href" target="_blank" rel="noopener">{{ entry.link.text }}</a>
@@ -84,10 +111,23 @@ const groups = [
       </section>
 
       <section>
-        <h2>Optional: analytics and error reports</h2>
+        <h2>Managing your choices</h2>
         <p>
-          We don't use any yet. If we add some, they'll be listed here first, and they'll run only if you
-          accept optional cookies.
+          You can accept, reject or withdraw your consent to optional cookies at any time by selecting "Cookie
+          settings" at the bottom of any page. Rejecting them does not affect your ability to shop with us. We
+          ask for your choice again after 6 months, or sooner if our cookie categories change.
+        </p>
+        <p>
+          You can also delete or block cookies in your browser's settings. If you block strictly necessary
+          cookies, parts of the shop, such as your cart, may not work as expected.
+        </p>
+      </section>
+
+      <section>
+        <h2>Changes to this notice</h2>
+        <p>
+          We update this notice when the cookies or providers we use change. The date at the top of this page
+          shows when it was last revised.
         </p>
       </section>
     </div>
@@ -124,13 +164,21 @@ h2 {
   font-weight: bold;
 }
 
+p {
+  margin-bottom: 12px;
+}
+
+p + h3 {
+  margin-top: 20px;
+}
+
 article {
   padding: 20px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 h3 {
-  margin-bottom: 8px;
+  margin: 0 0 8px;
   font-size: 1rem;
   font-weight: bold;
 }
