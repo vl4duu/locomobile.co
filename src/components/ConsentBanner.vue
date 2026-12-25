@@ -5,9 +5,11 @@ import {
   consentChoice,
   consentOpen,
   saveConsent,
+  settingsRequests,
 } from '@/consent'
 
 const bar = ref(null)
+const categories = ref(null)
 let opener = null
 
 // The page gets this much extra space at the end, so the bar never hides the
@@ -26,17 +28,19 @@ watch(bar, (el, previous) => {
 
 // Move focus only when the visitor asked for the bar. On a first visit it's
 // first in the page instead, so it's reached first without interrupting.
+watch(settingsRequests, async () => {
+  opener = document.activeElement
+  await nextTick()
+  if (categories.value) categories.value.open = true
+  bar.value?.focus({ preventScroll: true })
+})
+
 watch(consentOpen, async (open) => {
-  if (open && consentChoice.value) {
-    opener = document.activeElement
-    await nextTick()
-    bar.value?.focus({ preventScroll: true })
-  } else if (!open && opener) {
-    const target = opener
-    opener = null
-    await nextTick()
-    target.focus({ preventScroll: true })
-  }
+  if (open || !opener) return
+  const target = opener
+  opener = null
+  await nextTick()
+  target.focus({ preventScroll: true })
 })
 
 onBeforeUnmount(() => {
@@ -66,7 +70,7 @@ function formatDate(iso) {
           We'd like to use optional cookies to see how the shop is used and to fix errors. They stay off
           unless you accept. <router-link to="/cookies">What we store</router-link>
         </p>
-        <details :open="!!consentChoice">
+        <details ref="categories">
           <summary>The two categories</summary>
           <dl>
             <dt>Necessary <span>Always on</span></dt>

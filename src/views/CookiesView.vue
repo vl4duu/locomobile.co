@@ -21,7 +21,7 @@ const groups = [
         name: 'Your cookie choice',
         where: 'Local storage, under the name "consent"',
         purpose: 'Remembers whether you accepted or rejected optional cookies, and when.',
-        kept: 'We ask again after 6 months, and the old choice is deleted then. We also ask again if the categories change.',
+        kept: 'We ask again after 6 months. The old choice is deleted on your first visit after that. We also ask again if the categories change.',
       },
     ],
   },

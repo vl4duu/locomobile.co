@@ -23,19 +23,37 @@ function isCurrent(choice) {
   return Date.now() < expires.getTime()
 }
 
+// Only reads: it also runs when another tab saves, and that tab may be on a newer
+// release whose choice this one must not delete.
 function readStored() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    if (isCurrent(stored)) return stored
-    localStorage.removeItem(STORAGE_KEY)
+    return JSON.parse(localStorage.getItem(STORAGE_KEY))
   } catch {
-    // Storage blocked or unreadable: treat it as no choice.
+    return null // Storage blocked or unreadable: treat it as no choice.
   }
-  return null
 }
 
-const choice = shallowRef(readStored())
+function currentChoice() {
+  const stored = readStored()
+  return isCurrent(stored) ? stored : null
+}
+
+// Runs once, at startup. Keeps a choice saved by a newer release.
+function deleteOutdated() {
+  if (currentChoice() || readStored()?.version > VERSION) return
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Storage blocked: nothing was saved.
+  }
+}
+
+deleteOutdated()
+const choice = shallowRef(currentChoice())
 const settingsOpen = ref(false)
+
+// Goes up each time the visitor asks for the settings, even if the bar is already open.
+export const settingsRequests = ref(0)
 
 // null until the visitor has chosen.
 export const consentChoice = computed(() => choice.value)
@@ -68,6 +86,7 @@ export function saveConsent({ analytics }) {
 
 export function openConsentSettings() {
   settingsOpen.value = true
+  settingsRequests.value += 1
 }
 
 export function closeConsentSettings() {
@@ -76,5 +95,12 @@ export function closeConsentSettings() {
 
 // Follow a choice made in another tab. `key` is null when all storage was cleared.
 window.addEventListener('storage', (e) => {
-  if (e.key === STORAGE_KEY || e.key === null) choice.value = readStored()
+  if (e.key === STORAGE_KEY || e.key === null) choice.value = currentChoice()
+})
+
+// A choice can run out while a tab stays open, so check when the visitor returns to it.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && choice.value && !isCurrent(choice.value)) {
+    choice.value = null
+  }
 })
