@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router';
 import { API_BASE_URL } from '@/config';
 import {NIcon, NMenu, NSplit} from "naive-ui";
 import {
-  CartOutline,
   LogoYoutube,
   LogoTwitch,
 } from "@vicons/ionicons5";
@@ -13,6 +12,7 @@ import {AlternateEmailFilled} from "@vicons/material";
 import {Link} from "@vicons/tabler";
 import radioTowerIcon from '../assets/images/radio-tower.png'
 import whiteLogo from "../assets/images/locomobile-title.png";
+import dollarSign from "../assets/images/white-dollar-sign.png";
 
 const defaultIconStyle = {height: '100%', width: '100%', paddingBottom: 10, paddingRight: 10}
 
@@ -62,11 +62,12 @@ export default defineComponent({
       {
         label: "",
         key: "cart",
-        icon: () => h(CartOutline, {
-          role: "img",
-          "aria-label": "Cart",
-          class: 'cart-icon',
-          onClick: handleCheckout
+        icon: () => h("img", {
+          src: dollarSign,
+          alt: "Cart",
+          class: 'dollar-sign',
+          onClick: handleCheckout,
+          style: { cursor: 'pointer' }
         }),
         type: 'text'
       }

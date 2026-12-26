@@ -45,12 +45,12 @@
         margin-top: 10px;
     }
 
-    .cart-icon {
-        height: 44px;
-        width: 44px;
-        flex-shrink: 0;
+    .dollar-sign {
+        height: 70px;
+        padding-left: 10px;
         margin-top: 10px;
-        color: white;
+        width: auto;
+        object-fit: contain;
         cursor: pointer;
     }
 
@@ -97,12 +97,12 @@
         color: #4fbb69;
     }
 
-    .cart-icon {
-        height: 44px;
-        width: 44px;
-        flex-shrink: 0;
+    .dollar-sign {
+        height: 70px;
+        padding-left: 10px;
         margin-top: 10px;
-        color: white;
+        width: auto;
+        object-fit: contain;
         cursor: pointer;
         user-select: none;
     }
