@@ -1,13 +1,22 @@
 import { reactive, watch } from 'vue'
 import { API_BASE_URL } from '@/config'
+import { DEFAULT_CURRENCY, DEFAULT_DECIMALS, formatPrice } from '@/domain/price'
 
 const STORAGE_KEY = 'cart'
 const hasWindow = typeof window !== 'undefined'
 
-// Item shape: { productId, variantId, quantity, name, image, price }
-// `name`/`image`/`price` are display-only — the backend re-derives the
+// Item shape: { productId, variantId, quantity, name, image, price, currency, decimals }
+// `name`/`image` and the price fields are display-only — the backend re-derives the
 // canonical name + price from { productId, variantId } at checkout (Task 5).
-// `price` (cents) is kept locally for the cart total and refreshed on hydrate.
+// They're kept locally for the cart total and refreshed on hydrate.
+
+// A price never travels without its currency. Carts saved before items had one,
+// and API responses that don't send one, are in US dollars.
+const priceFields = ({ price, currency, decimals }) => ({
+  price: Number(price) || 0,
+  currency: currency ?? DEFAULT_CURRENCY,
+  decimals: decimals ?? DEFAULT_DECIMALS,
+})
 
 function readStored() {
   if (!hasWindow) return []
@@ -25,7 +34,7 @@ function readStored() {
       quantity: Math.max(1, Math.floor(Number(it.quantity)) || 1),
       name: it.name,
       image: it.image,
-      price: Number(it.price) || 0,
+      ...priceFields(it),
     }))
   } catch {
     return []
@@ -49,7 +58,7 @@ export const cart = reactive({
       quantity: item.quantity || 1,
       name: item.name,
       image: item.image,
-      price: Number(item.price) || 0,
+      ...priceFields(item),
     })
   },
 
@@ -99,6 +108,13 @@ export const cart = reactive({
     )
   },
 
+  // The total as text. Every item is in the same currency, because the shop only
+  // ever asks for one, so the first item speaks for all of them.
+  get formattedTotal() {
+    const { currency, decimals } = this.items[0] ?? {}
+    return formatPrice(this.total, currency, decimals)
+  },
+
   get hasUnavailable() {
     return this.items.some((i) => i._unavailable)
   },
@@ -116,18 +132,19 @@ export async function revalidateCart() {
           `${API_BASE_URL}/api/products/${item.productId}/variants/${item.variantId}`,
         )
         if (!res.ok) return
-        const { enabled, price } = await res.json()
+        const { enabled, price, currency, decimals } = await res.json()
         if (!enabled) {
           item._unavailable = true
           cart.notices.push(`"${item.name}" is no longer available.`)
           return
         }
         delete item._unavailable
-        if (typeof price === 'number' && price !== item.price) {
-          const was = (item.price / 100).toFixed(2)
-          const now = (price / 100).toFixed(2)
-          item.price = price
-          cart.notices.push(`Price of "${item.name}" updated from $${was} to $${now}.`)
+        if (typeof price !== 'number') return
+        const was = formatPrice(item.price, item.currency, item.decimals)
+        Object.assign(item, priceFields({ price, currency, decimals }))
+        const now = formatPrice(item.price, item.currency, item.decimals)
+        if (now !== was) {
+          cart.notices.push(`Price of "${item.name}" updated from ${was} to ${now}.`)
         }
       } catch {
         // Network hiccup — leave the item as-is; re-checked at next hydrate.
@@ -143,13 +160,15 @@ if (hasWindow) {
     (items) => {
       try {
         const serialized = JSON.stringify(
-          items.map(({ productId, variantId, quantity, name, image, price }) => ({
+          items.map(({ productId, variantId, quantity, name, image, price, currency, decimals }) => ({
             productId,
             variantId,
             quantity,
             name,
             image,
             price,
+            currency,
+            decimals,
           })),
         )
         // Skip identical writes — stops a cross-tab `storage` echo loop, where

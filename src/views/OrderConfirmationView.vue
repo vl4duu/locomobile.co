@@ -26,14 +26,14 @@
               <span class="item-name">{{ item.description }}</span>
               <span class="item-qty">Qty {{ item.quantity }}</span>
             </div>
-            <span class="item-price">{{ formatAmount(item.amount_total, item.currency) }}</span>
+            <span class="item-price">{{ formatPrice(item.amount_total, item.currency, purchase.decimals) }}</span>
           </div>
         </div>
 
         <div class="order-footer">
           <div class="total">
             <span>TOTAL</span>
-            <span>{{ formatAmount(purchase.amount_total, purchase.currency) }}</span>
+            <span>{{ formatPrice(purchase.amount_total, purchase.currency, purchase.decimals) }}</span>
           </div>
           <button @click="router.push('/')" class="shop-btn">CONTINUE SHOPPING</button>
         </div>
@@ -46,16 +46,17 @@
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { API_BASE_URL } from '@/config';
+import { formatPrice } from '@/domain/price';
 
 const router = useRouter();
 const route = useRoute();
 
 const loading = ref(true);
 const error = ref(false);
+// The API doesn't send `decimals` for orders yet, so formatPrice assumes 2. That's right for dollars
+// and pounds, but an order in yen would show 100 times too little: the API has to send `decimals`
+// before the shop sells in a currency without them.
 const purchase = ref(null);
-
-const formatAmount = (amount, currency) =>
-  `${(amount / 100).toFixed(2)} ${(currency || '').toUpperCase()}`;
 
 onMounted(async () => {
   const sessionId = route.query.session_id;

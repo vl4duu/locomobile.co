@@ -43,7 +43,7 @@
           <div class="product-price">
             <span v-if="noPrimaryPicked" class="price-hint">Select a {{ primaryNoun }}</span>
             <span v-else-if="primaryOutOfStock || comboOutOfStock" class="price-oos">Out of stock</span>
-            <span v-else>${{ displayPrice }}</span>
+            <span v-else>{{ displayPrice }}</span>
           </div>
 
           <div class="product-description" v-html="product.body_html"></div>
@@ -107,6 +107,7 @@
 import { computed, ref, onMounted, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { cart } from '@/cart';
+import { formatPrice } from '@/domain/price';
 import {
   primaryOption,
   isPhoneModelOption,
@@ -303,10 +304,9 @@ const variantImages = computed(() => {
 
 const currentImage = computed(() => variantImages.value[currentImageIndex.value]?.src);
 
-const displayPrice = computed(() => {
-  const price = selectedVariant.value?.price || 0;
-  return (price / 100).toFixed(2);
-});
+const displayPrice = computed(() =>
+  formatPrice(selectedVariant.value?.price || 0, product.value?.currency, product.value?.decimals),
+);
 
 const buyDisabled = computed(
   () => noPrimaryPicked.value || primaryOutOfStock.value || comboOutOfStock.value,
@@ -327,6 +327,8 @@ const handleBuy = () => {
     name: product.value.title,
     image: currentImage.value,
     price: selectedVariant.value.price,
+    currency: product.value.currency,
+    decimals: product.value.decimals,
   });
   router.push('/cart');
 };

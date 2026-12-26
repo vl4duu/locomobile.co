@@ -37,7 +37,7 @@
           </div>
           <div class="product-info">
             <h3>{{ item.title }}</h3>
-            <p class="price">${{ (item.price / 100).toFixed(2) }}</p>
+            <p class="price">{{ item.price }}</p>
           </div>
         </div>
       </div>
@@ -51,6 +51,7 @@ import {useRouter} from 'vue-router';
 import {debugFlags} from '@/utils/debugFlags';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {API_BASE_URL} from '@/config';
+import {formatPrice} from '@/domain/price';
 import {cardSummary} from '@/domain/variant';
 import {isClientProcessable} from '@/utils/imageProcessing';
 
@@ -89,7 +90,7 @@ const catalogItems = computed(() => {
       productId: product.id,
       title: product.title,
       image: summary.image,
-      price: summary.fromPriceCents,
+      price: formatPrice(summary.fromPriceCents, product.currency, product.decimals),
     });
   }
   return items;
