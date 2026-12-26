@@ -61,10 +61,10 @@ export default defineComponent({
     const linksMenuOptions = [
       {
         label: "",
-        key: "cart",
+        key: "donate",
         icon: () => h("img", {
           src: dollarSign,
-          alt: "Cart",
+          alt: "Donate",
           class: 'dollar-sign',
           onClick: handleCheckout,
           style: { cursor: 'pointer' }
