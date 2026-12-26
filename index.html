@@ -6,13 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Locomobile</title>
     <script>
+      // Also read by ThreeGLBScene.vue, so the preload and the scene always use the same file.
+      window.DISC_MODEL_URL = '/models/spinning-disc.1b2e82c4.glb';
       // Start downloading the home-page 3D model in parallel with the JS bundle.
       // Home only, so deep links to other pages don't pay for it.
       if (location.pathname === '/') {
         const l = document.createElement('link');
         l.rel = 'preload';
         l.as = 'fetch';
-        l.href = '/spinning-disc.glb';
+        l.href = window.DISC_MODEL_URL;
         l.crossOrigin = 'anonymous';
         document.head.appendChild(l);
       }

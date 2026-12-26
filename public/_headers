@@ -1,0 +1,6 @@
+# Files whose name changes with their contents: browsers keep them for a year.
+# Everything else, index.html included, keeps Netlify's default and is checked on every visit.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/models/*
+  Cache-Control: public, max-age=31536000, immutable

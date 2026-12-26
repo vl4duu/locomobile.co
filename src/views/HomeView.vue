@@ -22,7 +22,7 @@ const handleLoadEnd = async function () {
 <template>
   <div class="home-view">
     <div class="scene-container" :class="{ 'fade-in': showScene }">
-      <ThreeGLBScene @loaded="handleLoadEnd"/>
+      <ThreeGLBScene :visible="showScene" @loaded="handleLoadEnd"/>
     </div>
     <div class="loading-container" :class="{ 'fade-out': loaded }">
       <LoadingAnimation ref="loadingAnimationRef"/>
@@ -40,11 +40,17 @@ const handleLoadEnd = async function () {
 
 .scene-container {
   opacity: 0;
-  transition: opacity 0.6s ease;
   height: 100vh;
   width: 100%;
   position: relative;
   z-index: 1;
+}
+
+/* Otherwise the scene appears in blocks (ThreeGLBScene.vue), which replace the fade. */
+@media (prefers-reduced-motion: reduce) {
+  .scene-container {
+    transition: opacity 0.6s ease;
+  }
 }
 
 .scene-container.fade-in {

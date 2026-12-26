@@ -9,8 +9,16 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import {debugFlags} from "@/utils/debugFlags";
 
+// Blocks intro: side of the squares in each step, in CSS px on a 1440x900 screen.
+const BLOCK_SIZES = [28, 14, 7];
+const BLOCK_STEP_MS = 200;
+
 export default {
   name: 'ThreeGLBScene',
+  props: {
+    // The page is showing the scene: play the blocks intro.
+    visible: Boolean
+  },
   emits: ['loaded'],
   data() {
     return {
@@ -30,12 +38,20 @@ export default {
       this.clock = new THREE.Clock();
       this.animationId = null;
       this.ready = false; // set once warmUp() has uploaded textures and compiled shaders
+      this.introPlaying = false;
+      this.introStart = null;
+      this.blockSize = null; // the current entry of BLOCK_SIZES, null when drawing normally
 
       // Safari detection
       const ua = navigator.userAgent.toLowerCase();
       this.isSafari = ua.indexOf('safari') !== -1 && ua.indexOf('chrome') === -1;
       this.isIOS = /ipad|iphone|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     },
+  watch: {
+    visible(visible) {
+      this.introPlaying = visible && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+  },
   async mounted() {
     if (!this.isWebGLAvailable()) {
       console.error("WebGL is not supported on this device/browser.");
@@ -141,7 +157,7 @@ export default {
 
       const loader = new GLTFLoader(loadingManager)
       loader.load(
-          debugFlags.model || '/spinning-disc.glb',
+          debugFlags.model || window.DISC_MODEL_URL,
           (gltf) => {
             this.model = gltf.scene;
             this.scene.add(this.model);
@@ -278,6 +294,7 @@ export default {
       const delta = this.clock.getDelta();
 
       if (this.ready && this.camera && this.scene && this.renderer) {
+        if (this.introPlaying) this.stepIntro();
         if (this.perf) this.perf.begin();
         this.renderer.render(this.scene, this.camera);
         if (this.perf) this.perf.end();
@@ -291,6 +308,37 @@ export default {
       if (this.mixer && delta > 0.001) {
         this.mixer.update(delta);
       }
+    },
+    stepIntro() {
+      // Timed from its first frame, so a page opened in a background tab still shows it.
+      this.introStart ??= performance.now();
+      const step = Math.floor((performance.now() - this.introStart) / BLOCK_STEP_MS);
+      const blockSize = BLOCK_SIZES[step] ?? null;
+      if (blockSize !== this.blockSize) {
+        this.blockSize = blockSize;
+        this.updateCameraAspect();
+      }
+      if (blockSize === null) this.introPlaying = false;
+    },
+    // Draw one pixel per square and let CSS enlarge them.
+    setBlockResolution() {
+      const {width, height} = this.displaySize;
+      // Scaled by screen area, so every screen gets about as many squares as 1440x900,
+      // and rounded to whole device pixels, so they all come out the same size.
+      const scale = Math.sqrt((width * height) / (1440 * 900));
+      const dpr = window.devicePixelRatio;
+      const side = Math.max(1, Math.round(this.blockSize * scale * dpr)) / dpr;
+      const columns = Math.ceil(width / side);
+      const rows = Math.ceil(height / side);
+      // The last column and row run past the screen edge. The camera covers that extra strip,
+      // so nothing is stretched and the disc stays exactly where it will be.
+      this.camera.setViewOffset(width, height, 0, 0, columns * side, rows * side);
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(columns, rows, false);
+      const {style} = this.renderer.domElement;
+      style.width = `${columns * side}px`;
+      style.height = `${rows * side}px`;
+      style.imageRendering = 'pixelated';
     },
     onWindowResize() {
       this.updateCameraAspect();
@@ -306,7 +354,12 @@ export default {
 
       this.camera.fov = aspectRatio < 1 ? this.defaultFov / aspectRatio : this.defaultFov
 
-      this.camera.updateProjectionMatrix();
+      if (this.blockSize) {
+        this.setBlockResolution();
+        return;
+      }
+      this.camera.clearViewOffset(); // also updates the projection matrix
+      this.renderer.domElement.style.imageRendering = '';
       this.renderer.setSize(this.displaySize.width, this.displaySize.height);
 
       // Cap pixel ratio at 1.5x for Safari/iOS, 2x for others
