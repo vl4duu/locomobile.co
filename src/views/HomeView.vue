@@ -22,6 +22,7 @@ const handleLoadEnd = function () {
   // Wait for the loading screen to fade out, then 1 more second. If it has already left, show the scene now.
   const delay = loading.value ? FADE_OUT_MS + 1000 : 0;
   clearTimeout(limitTimer);
+  clearTimeout(sceneTimer);
   loading.value = false;
   sceneTimer = setTimeout(() => {
     showScene.value = true;

@@ -13,7 +13,7 @@ onBeforeUnmount(() => clearTimeout(messageTimer))
 
 <template>
   <div class="loading-screen">
-    <img class="wordmark" :src="wordmark" alt="">
+    <div class="wordmark"><img :src="wordmark" alt=""></div>
     <span class="status" role="status">{{ message }}</span>
   </div>
 </template>
@@ -33,17 +33,23 @@ onBeforeUnmount(() => clearTimeout(messageTimer))
 
 /* The image is 502px wide: at 250px it stays sharp on high-resolution screens. */
 .wordmark {
+  position: relative;
   width: min(250px, 60%);
 }
 
-/* Fades a black cover over the wordmark, because an image with animated opacity can be drawn less sharply. */
-.loading-screen::after {
+.wordmark img {
+  display: block;
+  width: 100%;
+}
+
+/* TV static over the wordmark. The specks are black, so they show on the white letters and not on the background. */
+.wordmark::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: #000;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -1.6'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
   opacity: 0;
-  animation: wordmark-dim 3s ease-in-out infinite;
+  animation: static-shift 0.8s steps(1) infinite, static-swell 3s ease-in-out infinite;
 }
 
 .status {
@@ -55,13 +61,24 @@ onBeforeUnmount(() => clearTimeout(messageTimer))
   white-space: nowrap;
 }
 
-@keyframes wordmark-dim {
+@keyframes static-shift {
+  0% { background-position: 0 0; }
+  12.5% { background-position: 67px 121px; }
+  25% { background-position: 143px 38px; }
+  37.5% { background-position: 29px 171px; }
+  50% { background-position: 181px 83px; }
+  62.5% { background-position: 97px 13px; }
+  75% { background-position: 11px 109px; }
+  87.5% { background-position: 157px 151px; }
+}
+
+@keyframes static-swell {
   0%, 45%, 100% { opacity: 0; }
-  72% { opacity: 0.4; }
+  72% { opacity: 0.32; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-screen::after {
+  .wordmark::after {
     animation: none;
   }
 }
