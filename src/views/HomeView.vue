@@ -1,22 +1,38 @@
 <script setup>
 import ProductCatalog from "@/components/ProductCatalog.vue";
-import {defineAsyncComponent, ref} from 'vue'
+import {defineAsyncComponent, onBeforeUnmount, ref} from 'vue'
 import LoadingAnimation from "@/components/LoadingAnimation.vue";
 
 // three.js (~600 KB) lives in its own chunk so it doesn't hold up the rest of the page.
 const ThreeGLBScene = defineAsyncComponent(() => import("@/components/ThreeGLBScene.vue"));
 
-const loaded = ref(false);
+const FADE_OUT_MS = 500; // same as .loading-leave-active below
+const MAX_LOADING_MS = 4000;
+
+const loading = ref(true);
 const showScene = ref(false);
 
-const handleLoadEnd = async function () {
-  loaded.value = true;
-  
-  // Wait for loading screen to fade out completely (0.5s), then wait 1 second, then fade in scene
-  setTimeout(() => {
+// The scene may load late or never, so the loading screen is gone by MAX_LOADING_MS either way.
+const limitTimer = setTimeout(() => {
+  loading.value = false;
+}, MAX_LOADING_MS - FADE_OUT_MS);
+let sceneTimer;
+
+const handleLoadEnd = function () {
+  // Wait for the loading screen to fade out, then 1 more second. If it has already left, show the scene now.
+  const delay = loading.value ? FADE_OUT_MS + 1000 : 0;
+  clearTimeout(limitTimer);
+  clearTimeout(sceneTimer);
+  loading.value = false;
+  sceneTimer = setTimeout(() => {
     showScene.value = true;
-  }, 500 + 1000); // Loading fade-out (500ms) + 1 second delay (1000ms)
+  }, delay);
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(limitTimer);
+  clearTimeout(sceneTimer);
+})
 </script>
 
 <template>
@@ -24,9 +40,9 @@ const handleLoadEnd = async function () {
     <div class="scene-container" :class="{ 'fade-in': showScene }">
       <ThreeGLBScene :visible="showScene" @loaded="handleLoadEnd"/>
     </div>
-    <div class="loading-container" :class="{ 'fade-out': loaded }">
-      <LoadingAnimation ref="loadingAnimationRef"/>
-    </div>
+    <Transition name="loading">
+      <LoadingAnimation v-if="loading"/>
+    </Transition>
     <ProductCatalog />
   </div>
 </template>
@@ -57,23 +73,12 @@ const handleLoadEnd = async function () {
   opacity: 1;
 }
 
-.loading-container {
-  opacity: 1;
+.loading-leave-active {
   transition: opacity 0.5s ease;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 10000;
-  background: #000; /* Assuming black based on context */
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  pointer-events: none;
 }
 
-.loading-container.fade-out {
+.loading-leave-to {
   opacity: 0;
-  pointer-events: none;
 }
 </style>
