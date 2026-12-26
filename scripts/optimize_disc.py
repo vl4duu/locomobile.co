@@ -2,9 +2,14 @@
 """Rebuild the spinning-disc model into a lean binary GLB without changing its look.
 
 Usage:
-  python3 scripts/optimize_disc.py [IN.gltf] [OUT.glb] [--max-texture N]
+  python3 scripts/optimize_disc.py [IN.gltf] [OUT.glb] [--max-texture N] [--webp QUALITY]
 
-Defaults: public/spinning-disc.gltf -> public/spinning-disc.glb
+The model the site uses is made with:
+  python3 scripts/optimize_disc.py --max-texture 1024 --webp 85
+
+Defaults: public/spinning-disc.gltf -> public/models/spinning-disc.<hash of the contents>.glb
+Browsers keep files in /models/ for a year (public/_headers), so a changed model needs a new name.
+After making one, put its name in index.html and delete the old file.
 
 Transformations (each one is verified against the actual pixel data and
 skipped if the precondition does not hold, so the rendered result is unchanged):
@@ -22,11 +27,13 @@ skipped if the precondition does not hold, so the rendered result is unchanged):
   * --max-texture N (optional, NOT identity-preserving by construction):
     halves textures with a 2x2 box filter until <= N, matching what WebGL's
     generateMipmap produces for the levels that remain.
+  * --webp QUALITY (optional, lossy): stores the textures as WebP (EXT_texture_webp).
 
 Requires Pillow.
 """
 import argparse
 import base64
+import hashlib
 import io
 import json
 import struct
@@ -63,8 +70,9 @@ def constant_channels(img, bands):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src", nargs="?", default=str(ROOT / "public/spinning-disc.gltf"))
-    ap.add_argument("dst", nargs="?", default=str(ROOT / "public/spinning-disc.glb"))
+    ap.add_argument("dst", nargs="?")
     ap.add_argument("--max-texture", type=int, default=None)
+    ap.add_argument("--webp", type=int, metavar="QUALITY")
     ap.add_argument("--opaque", action="store_true")
     args = ap.parse_args()
 
@@ -189,15 +197,27 @@ def main():
                 img.save(buf, "PNG", optimize=True)
                 data = buf.getvalue()
                 log.append(f"image {old_i}: {orig[0]}x{orig[1]} -> {img.size[0]}x{img.size[1]}")
+        mime = im.get("mimeType", "image/png")
+        if args.webp is not None:
+            img = Image.open(io.BytesIO(data))
+            buf = io.BytesIO()
+            img.save(buf, "WEBP", quality=args.webp, method=6)
+            data = buf.getvalue()
+            mime = "image/webp"
         while len(bin_data) % 4:
             bin_data.append(0)
         gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(bin_data), "byteLength": len(data)})
         bin_data.extend(data)
-        entry = {"bufferView": len(gltf["bufferViews"]) - 1, "mimeType": im.get("mimeType", "image/png")}
+        entry = {"bufferView": len(gltf["bufferViews"]) - 1, "mimeType": mime}
         if "name" in im:
             entry["name"] = im["name"]
         new_images.append(entry)
     gltf["images"] = new_images
+    if args.webp is not None:
+        for t in textures:
+            t["extensions"] = {"EXT_texture_webp": {"source": t.pop("source")}}
+        for key in ("extensionsUsed", "extensionsRequired"):
+            gltf[key] = gltf.get(key, []) + ["EXT_texture_webp"]
 
     while len(bin_data) % 4:
         bin_data.append(0)
@@ -206,17 +226,19 @@ def main():
     json_bytes = json.dumps(gltf, separators=(",", ":")).encode()
     json_bytes += b" " * (-len(json_bytes) % 4)
     total = 12 + 8 + len(json_bytes) + 8 + len(bin_data)
-    with open(args.dst, "wb") as f:
-        f.write(struct.pack("<III", 0x46546C67, 2, total))
-        f.write(struct.pack("<II", len(json_bytes), 0x4E4F534A))
-        f.write(json_bytes)
-        f.write(struct.pack("<II", len(bin_data), 0x004E4942))
-        f.write(bin_data)
+    glb = b"".join([
+        struct.pack("<III", 0x46546C67, 2, total),
+        struct.pack("<II", len(json_bytes), 0x4E4F534A), json_bytes,
+        struct.pack("<II", len(bin_data), 0x004E4942), bin_data,
+    ])
+    dst = Path(args.dst or ROOT / f"public/models/spinning-disc.{hashlib.sha256(glb).hexdigest()[:8]}.glb")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(glb)
 
     for line in log:
         print(" -", line)
     print(f"{args.src} ({Path(args.src).stat().st_size / 2**20:.1f} MB) -> "
-          f"{args.dst} ({total / 2**20:.1f} MB)")
+          f"{dst} ({total / 2**20:.1f} MB)")
 
 
 if __name__ == "__main__":
