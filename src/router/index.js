@@ -5,6 +5,7 @@ import HomeView from '@/views/HomeView.vue'
 import ProductDetailsView from '@/views/ProductDetailsView.vue'
 import PayList from '@/views/PayList.vue'
 import OrderConfirmationView from '@/views/OrderConfirmationView.vue'
+import CookiesView from '@/views/CookiesView.vue'
 import { getLenis } from '@/lenis'
 
 const routes = [
@@ -17,6 +18,7 @@ const routes = [
   },
   { path: '/cart', name: 'cart', component: PayList },
   { path: '/order-confirmation', name: 'order-confirmation', component: OrderConfirmationView },
+  { path: '/cookies', name: 'cookies', component: CookiesView },
   { path: '/:pathMatch(.*)*', component: HomeView },
 ]
 

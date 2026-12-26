@@ -1,5 +1,7 @@
 <script setup>
 import NavBar from "@/components/NavBar.vue";
+import ConsentBanner from "@/components/ConsentBanner.vue";
+import SiteFooter from "@/components/SiteFooter.vue";
 import { onMounted } from 'vue'
 import Lenis from 'lenis'
 import gsap from 'gsap'
@@ -23,10 +25,13 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- First in the page, so keyboard and screen reader users meet it first. -->
+  <ConsentBanner/>
   <main>
     <NavBar/>
     <router-view />
   </main>
+  <SiteFooter/>
 </template>
 
 <style scoped>
@@ -35,5 +40,16 @@ main {
   margin: 0;
   padding: 0;
   min-height: 100vh;
+}
+
+/* Room to scroll the end of the page clear of the consent bar while it's open. */
+footer {
+  margin-bottom: var(--consent-bar-height, 0);
+}
+</style>
+
+<style>
+html {
+  scroll-padding-bottom: var(--consent-bar-height, 0);
 }
 </style>
