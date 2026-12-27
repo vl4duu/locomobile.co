@@ -29,7 +29,7 @@ const drawing = computed(() => {
     return stroke
   })
   // Three characters are drawn slightly smaller, to stay clear of the screen edge.
-  const scale = props.text.length > 2 ? 0.36 : 0.42
+  const scale = props.text.length > 2 ? 0.313 : 0.365
   return { strokes, width: x - GAP, scale }
 })
 </script>

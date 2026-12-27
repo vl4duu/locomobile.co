@@ -218,7 +218,7 @@ export default defineComponent({
   left: 26px;
   width: 44px;
   height: 44px;
-  padding: 13px 0 0 20px;
+  padding: 13.7px 0 0 20px;
   cursor: pointer;
 }
 
