@@ -10,7 +10,13 @@ const groups = [
         name: 'Shopping cart',
         where: 'Local storage: "cart"',
         purpose: 'Keeps the products, quantities and prices in your cart, so they are still there when you return.',
-        kept: 'Until you remove the items or clear your browser data.',
+        kept: 'Until your order is confirmed, you remove the items or you clear your browser data.',
+      },
+      {
+        name: 'Checkout reference',
+        where: 'Local storage: "checkout"',
+        purpose: 'Remembers which payment page your cart was sent to, so the cart is emptied once that order is confirmed.',
+        kept: 'Until the order is confirmed, you start another checkout or you clear your browser data.',
       },
       {
         name: 'Cookie choice',

@@ -46,8 +46,6 @@
             <span v-else>{{ displayPrice }}</span>
           </div>
 
-          <div class="product-description" v-html="product.body_html"></div>
-
           <div v-if="visibleOptions.length" class="variants-selection">
             <div v-for="option in visibleOptions" :key="option.name" class="option-group">
               <label>{{ optionLabel(option) }}</label>
@@ -99,6 +97,9 @@
               {{ buyLabel }}
             </button>
           </div>
+
+          <!-- HTML from our own Printify account. Below the button, because it can be long. -->
+          <div v-if="product.description" class="product-description" v-html="product.description"></div>
         </div>
       </div>
     </div>
@@ -459,7 +460,12 @@ const handleBuy = () => {
   font-size: 1.1rem;
   line-height: 1.6;
   color: #ccc;
-  margin-bottom: 2rem;
+  margin-top: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.product-description :deep(p + p) {
+  margin-top: 1em;
 }
 
 .variants-selection {

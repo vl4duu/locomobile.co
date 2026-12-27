@@ -45,6 +45,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import { clearCartForOrder } from '@/cart';
 import { API_BASE_URL } from '@/config';
 import { formatPrice } from '@/domain/price';
 
@@ -70,6 +71,7 @@ onMounted(async () => {
       return;
     }
     purchase.value = await response.json();
+    clearCartForOrder(sessionId);
   } catch (e) {
     console.error('Failed to load order:', e);
     error.value = true;

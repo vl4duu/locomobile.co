@@ -72,7 +72,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { cart, hasPrice, revalidateCart } from '@/cart';
+import { cart, hasPrice, rememberCheckout, revalidateCart } from '@/cart';
 import { formatPrice } from '@/domain/price';
 
 const router = useRouter();
@@ -116,6 +116,7 @@ const handleCheckout = async () => {
 
     const data = await response.json();
     if (data.url) {
+      rememberCheckout(data.url);
       window.location.href = data.url;
     } else if (response.status === 400 && data.unavailable) {
       for (const variantId of data.unavailable) {
