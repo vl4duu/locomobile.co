@@ -90,10 +90,15 @@
             </div>
           </div>
 
-          <ShippingNotice>This product does not ship to your country.</ShippingNotice>
+          <ShippingNotice id="shipping-notice">This product does not ship to your country.</ShippingNotice>
 
           <div class="actions">
-            <button class="buy-now-button" :disabled="buyDisabled" @click="handleBuy">
+            <button
+              class="buy-now-button"
+              :disabled="buyDisabled"
+              :aria-describedby="storefront.noShipping ? 'shipping-notice' : undefined"
+              @click="handleBuy"
+            >
               {{ buyLabel }}
             </button>
           </div>
@@ -328,7 +333,8 @@ const buyDisabled = computed(
 );
 
 const buyLabel = computed(() => {
-  if (storefront.noShipping) return "Can't ship to your country";
+  // Greyed out: the notice above the button says why.
+  if (storefront.noShipping) return 'Buy Now';
   if (noPrimaryPicked.value) return `Select a ${primaryNoun.value}`;
   if (primaryOutOfStock.value || comboOutOfStock.value) return 'Out of stock';
   return 'Buy Now';
