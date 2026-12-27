@@ -1,7 +1,8 @@
 <script>
-import {defineComponent, h} from "vue";
+import {computed, defineComponent, h} from "vue";
 import { useRouter } from 'vue-router';
 import { API_BASE_URL } from '@/config';
+import { cart } from '@/cart';
 import {NIcon, NMenu, NSplit} from "naive-ui";
 import {
   LogoYoutube,
@@ -25,6 +26,8 @@ export default defineComponent({
   components: {NMenu, NSplit},
   setup() {
     const router = useRouter();
+
+    const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0));
 
     const handleCheckout = () => {
       router.push('/cart');
@@ -64,7 +67,7 @@ export default defineComponent({
         key: "donate",
         icon: () => h("img", {
           src: dollarSign,
-          alt: "Donate",
+          alt: `Cart, ${cartCount.value} ${cartCount.value === 1 ? 'item' : 'items'}`,
           class: 'dollar-sign',
           onClick: handleCheckout,
           style: { cursor: 'pointer' }
@@ -75,7 +78,9 @@ export default defineComponent({
 
     return {
       mainMenuOptions,
-      linksMenuOptions
+      linksMenuOptions,
+      cartCount,
+      handleCheckout
     };
   }
 });
@@ -101,6 +106,8 @@ export default defineComponent({
           responsive
           key="menu-right"
       />
+      <!-- Hidden from screen readers because the logo's alt text already says the count. -->
+      <span v-if="cartCount" class="cart-count" aria-hidden="true" @click="handleCheckout">({{ cartCount > 99 ? '99+' : cartCount }})</span>
     </div>
   </div>
 </template>
@@ -192,6 +199,34 @@ export default defineComponent({
 
 .navbar-left {
   flex: 1;
+}
+
+.navbar-right {
+  position: relative;
+}
+
+/* Out of the flow, so the logo stays put when the number appears. The padding
+   makes the tap area as tall as the logo. */
+.cart-count {
+  position: absolute;
+  z-index: 1; /* above the transparent edge of the logo image */
+  top: 5px;
+  left: 49px;
+  padding: 26px 6px 26px 4px;
+  color: #fff;
+  font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Below this width the logo sits too near the screen edge to fit a number after it. */
+@media (max-width: 341px) {
+  .cart-count {
+    right: 49px;
+    left: auto;
+    padding: 26px 4px 26px 6px;
+  }
 }
 
 @keyframes static-move {
