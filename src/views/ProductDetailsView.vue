@@ -320,10 +320,15 @@ const displayPrice = computed(() =>
 );
 
 const buyDisabled = computed(
-  () => noPrimaryPicked.value || primaryOutOfStock.value || comboOutOfStock.value,
+  () =>
+    !!storefront.noShipping ||
+    noPrimaryPicked.value ||
+    primaryOutOfStock.value ||
+    comboOutOfStock.value,
 );
 
 const buyLabel = computed(() => {
+  if (storefront.noShipping) return "Can't ship to your country";
   if (noPrimaryPicked.value) return `Select a ${primaryNoun.value}`;
   if (primaryOutOfStock.value || comboOutOfStock.value) return 'Out of stock';
   return 'Buy Now';

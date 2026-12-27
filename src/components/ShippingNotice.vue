@@ -8,7 +8,7 @@ const text = computed(() => {
   if (!storefront.noShipping) return null
   const { country, shippingCountries } = storefront.noShipping
   const destinations = shippingCountries.map((code) => countryNames.of(code)).join(', ')
-  return `We don't ship to your country (${countryNames.of(country.toUpperCase())}) yet. We ship to: ${destinations}. Sending a gift there? You can still order.`
+  return `We don't ship to your country (${countryNames.of(country.toUpperCase())}) yet. We ship to: ${destinations}.`
 })
 </script>
 
