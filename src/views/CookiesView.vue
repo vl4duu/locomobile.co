@@ -13,6 +13,12 @@ const groups = [
         kept: 'Until you remove the items or clear your browser data.',
       },
       {
+        name: 'Checkout reference',
+        where: 'Local storage: "checkout"',
+        purpose: 'Remembers which payment page your cart was sent to, so the cart is emptied once that order is confirmed.',
+        kept: 'Until the order is confirmed, you start another checkout or you clear your browser data.',
+      },
+      {
         name: 'Cookie choice',
         where: 'Local storage: "consent"',
         purpose: 'Records whether you accepted or rejected optional cookies, and the date of your choice.',
@@ -65,7 +71,7 @@ const groups = [
     <div class="container">
       <h1>Cookie Notice</h1>
       <!-- Change this date whenever the content of this page changes. -->
-      <p>Last updated: 25 December 2026</p>
+      <p>Last updated: 27 December 2026</p>
       <p>
         This notice explains how LocoMobile uses cookies and similar technologies, why we use them, and the
         choices available to you.
