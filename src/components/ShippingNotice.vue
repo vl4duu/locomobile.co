@@ -1,19 +1,9 @@
 <script setup>
-import { computed } from 'vue'
 import { storefront } from '@/storefront'
-
-const countryNames = new Intl.DisplayNames('en', { type: 'region' })
-
-const text = computed(() => {
-  if (!storefront.noShipping) return null
-  const { country, shippingCountries } = storefront.noShipping
-  const destinations = shippingCountries.map((code) => countryNames.of(code)).join(', ')
-  return `We don't ship to your country (${countryNames.of(country.toUpperCase())}) yet. We ship to: ${destinations}.`
-})
 </script>
 
 <template>
-  <p v-if="text" class="shipping-notice">{{ text }}</p>
+  <p v-if="storefront.noShipping" class="shipping-notice"><slot /></p>
 </template>
 
 <style scoped>

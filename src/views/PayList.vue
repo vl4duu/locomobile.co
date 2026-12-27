@@ -12,7 +12,7 @@
       </div>
 
       <div v-else class="cart-content">
-        <ShippingNotice />
+        <ShippingNotice>The products in your cart do not ship to your country.</ShippingNotice>
 
         <div v-if="cart.notices.length" class="notices">
           <div v-for="(note, i) in cart.notices" :key="i" class="notice">

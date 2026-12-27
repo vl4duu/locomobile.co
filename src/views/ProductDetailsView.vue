@@ -90,7 +90,7 @@
             </div>
           </div>
 
-          <ShippingNotice />
+          <ShippingNotice>This product does not ship to your country.</ShippingNotice>
 
           <div class="actions">
             <button class="buy-now-button" :disabled="buyDisabled" @click="handleBuy">
@@ -321,7 +321,7 @@ const displayPrice = computed(() =>
 
 const buyDisabled = computed(
   () =>
-    !!storefront.noShipping ||
+    storefront.noShipping ||
     noPrimaryPicked.value ||
     primaryOutOfStock.value ||
     comboOutOfStock.value,

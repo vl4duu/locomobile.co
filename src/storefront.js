@@ -9,8 +9,8 @@ export const storefront = reactive({
   // The one currency the shop shows and charges. Null until we know it: until then, ask for no
   // prices and show none. Watch it, because it can still fall back to US dollars later.
   currency: null,
-  // Set only when we know the visitor is in a country we don't ship to: { country, shippingCountries }
-  noShipping: null,
+  // True only when we know the visitor is in a country we don't ship to.
+  noShipping: false,
 })
 
 async function lookUp() {
@@ -22,10 +22,8 @@ async function lookUp() {
 
   const response = await fetch(`${API_BASE_URL}/api/storefront?country=${country}`, { signal })
   if (!response.ok) return DEFAULT_CURRENCY
-  const { currency, shipsHere, shippingCountries } = await response.json()
-  if (shipsHere === false && shippingCountries?.length) {
-    storefront.noShipping = { country, shippingCountries }
-  }
+  const { currency, shipsHere } = await response.json()
+  storefront.noShipping = shipsHere === false
   return currency || DEFAULT_CURRENCY
 }
 
