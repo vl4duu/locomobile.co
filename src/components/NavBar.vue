@@ -3,6 +3,7 @@ import {computed, defineComponent, h} from "vue";
 import { useRouter } from 'vue-router';
 import { API_BASE_URL } from '@/config';
 import { cart } from '@/cart';
+import MarkerNumber from '@/components/MarkerNumber.vue';
 import {NIcon, NMenu, NSplit} from "naive-ui";
 import {
   LogoYoutube,
@@ -23,7 +24,7 @@ function renderIcon(icon, classname, styling = defaultIconStyle) {
 }
 
 export default defineComponent({
-  components: {NMenu, NSplit},
+  components: {MarkerNumber, NMenu, NSplit},
   setup() {
     const router = useRouter();
 
@@ -107,7 +108,9 @@ export default defineComponent({
           key="menu-right"
       />
       <!-- Hidden from screen readers because the logo's alt text already says the count. -->
-      <span v-if="cartCount" class="cart-count" aria-hidden="true" @click="handleCheckout">({{ cartCount > 99 ? '99+' : cartCount }})</span>
+      <span v-if="cartCount" class="cart-count" aria-hidden="true" @click="handleCheckout">
+        <MarkerNumber :text="cartCount > 99 ? '99+' : String(cartCount)"/>
+      </span>
     </div>
   </div>
 </template>
@@ -205,28 +208,18 @@ export default defineComponent({
   position: relative;
 }
 
-/* Out of the flow, so the logo stays put when the number appears. The padding
-   makes the tap area as tall as the logo. */
+/* Raised at the top right of the dollar sign, like an exponent. Out of the flow,
+   so the logo stays put when the number appears. The tap area overlaps the logo,
+   which opens the cart too. */
 .cart-count {
   position: absolute;
   z-index: 1; /* above the transparent edge of the logo image */
-  top: 5px;
-  left: 49px;
-  padding: 26px 6px 26px 4px;
-  color: #fff;
-  font: 400 12px/18px "Helvetica Neue", Helvetica, Arial, sans-serif;
-  white-space: nowrap;
+  top: 0;
+  left: 26px;
+  width: 44px;
+  height: 44px;
+  padding: 13px 0 0 20px;
   cursor: pointer;
-  user-select: none;
-}
-
-/* Below this width the logo sits too near the screen edge to fit a number after it. */
-@media (max-width: 341px) {
-  .cart-count {
-    right: 49px;
-    left: auto;
-    padding: 26px 4px 26px 6px;
-  }
 }
 
 @keyframes static-move {
