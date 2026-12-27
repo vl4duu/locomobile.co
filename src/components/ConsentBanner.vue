@@ -112,8 +112,8 @@ function formatDate(iso) {
   left: 0;
   right: 0;
   bottom: 0;
-  /* Above the home page's loading screen (10000), so the choice is there from the start. */
-  z-index: 10001;
+  /* Above the nav bar (9999): on short screens the two can overlap. */
+  z-index: 10000;
   max-height: 70vh;
   overflow-y: auto;
   padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
