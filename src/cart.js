@@ -161,7 +161,8 @@ export async function revalidateCart() {
         const { enabled, price, currency, decimals } = await res.json()
         if (!enabled) {
           item._unavailable = true
-          cart.notices.push(`"${item.name}" is no longer available.`)
+          const notice = `"${item.name}" is no longer available.`
+          if (!cart.notices.includes(notice)) cart.notices.push(notice)
           return
         }
         delete item._unavailable

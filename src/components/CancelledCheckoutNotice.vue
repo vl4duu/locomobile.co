@@ -1,18 +1,20 @@
 <script setup>
 // Stripe sends buyers who cancel a payment to /?canceled=true.
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cart } from '@/cart'
 
 const route = useRoute()
 const router = useRouter()
 const visible = ref(false)
+let showTimer
 
 watch(
   () => route.query.canceled,
   (canceled) => {
     if (canceled !== 'true') return
-    visible.value = true
+    // Screen readers only announce text added after the live region is in the page.
+    showTimer = setTimeout(() => { visible.value = true }, 100)
     // Out of the address, so a refresh doesn't show the message again.
     const { canceled: _, ...query } = route.query
     router.replace({ path: route.path, query, hash: route.hash })
@@ -24,9 +26,13 @@ watch(
 watch(
   () => route.path,
   (_, previous) => {
-    if (previous !== undefined) visible.value = false
+    if (previous === undefined) return
+    clearTimeout(showTimer)
+    visible.value = false
   },
 )
+
+onBeforeUnmount(() => clearTimeout(showTimer))
 </script>
 
 <template>

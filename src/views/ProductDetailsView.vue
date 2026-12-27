@@ -454,6 +454,10 @@ const handleBuy = () => {
   overflow-wrap: anywhere;
 }
 
+.product-description :deep(p + p) {
+  margin-top: 1em;
+}
+
 .variants-selection {
   margin-bottom: 2rem;
 }
