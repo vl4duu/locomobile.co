@@ -169,8 +169,8 @@ export default {
           }
       );
     },
-    // Upload textures, compile shaders and draw the first frame while the loading screen is
-    // still up, so the big one-off GPU stall never lands during the fade-in.
+    // Upload textures, compile shaders and draw the first frame before the scene is shown,
+    // so the big one-off GPU stall never lands while it appears.
     async warmUp() {
       if (!this.renderer || !this.scene || !this.camera) return;
       this.updateCameraAspect();

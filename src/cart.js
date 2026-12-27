@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/config'
 import { DEFAULT_CURRENCY, DEFAULT_DECIMALS, formatPrice } from '@/domain/price'
 
 const STORAGE_KEY = 'cart'
+const CHECKOUT_KEY = 'checkout'
 const hasWindow = typeof window !== 'undefined'
 
 // Item shape: { productId, variantId, quantity, name, image, price, currency, decimals }
@@ -39,6 +40,31 @@ function readStored() {
   } catch {
     return []
   }
+}
+
+// Remembers which Stripe checkout this cart went to, so that only its own order empties it.
+// The API sends just the payment page's address, which contains the session id. If it ever
+// doesn't, nothing is remembered and the cart is kept.
+export function rememberCheckout(url) {
+  const sessionId = String(url).match(/cs_(?:test|live)_[A-Za-z0-9]+/)?.[0]
+  try {
+    if (sessionId) localStorage.setItem(CHECKOUT_KEY, sessionId)
+    else localStorage.removeItem(CHECKOUT_KEY)
+  } catch {
+    // Storage unavailable: the cart is kept after the order.
+  }
+}
+
+// Empties the cart once, when the order it became is confirmed. Any other confirmation
+// link, such as an old one, leaves the cart alone.
+export function clearCartForOrder(sessionId) {
+  try {
+    if (!sessionId || localStorage.getItem(CHECKOUT_KEY) !== sessionId) return
+    localStorage.removeItem(CHECKOUT_KEY)
+  } catch {
+    return
+  }
+  cart.clearCart()
 }
 
 export const cart = reactive({
@@ -135,7 +161,8 @@ export async function revalidateCart() {
         const { enabled, price, currency, decimals } = await res.json()
         if (!enabled) {
           item._unavailable = true
-          cart.notices.push(`"${item.name}" is no longer available.`)
+          const notice = `"${item.name}" is no longer available.`
+          if (!cart.notices.includes(notice)) cart.notices.push(notice)
           return
         }
         delete item._unavailable
@@ -187,6 +214,14 @@ if (hasWindow) {
   window.addEventListener('storage', (e) => {
     if (e.key !== STORAGE_KEY) return
     cart.items = readStored()
+  })
+
+  // Going back from the payment or confirmation page can restore this page as it was,
+  // with a cart that has since been ordered.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return
+    cart.items = readStored()
+    revalidateCart()
   })
 
   // Kick off revalidation once on load if there's anything to check.
