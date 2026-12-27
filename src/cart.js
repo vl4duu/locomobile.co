@@ -1,6 +1,6 @@
 import { reactive, watch } from 'vue'
-import { API_BASE_URL } from '@/config'
 import { DEFAULT_CURRENCY, DEFAULT_DECIMALS, formatPrice } from '@/domain/price'
+import { fetchPriced, storefront } from '@/storefront'
 
 const STORAGE_KEY = 'cart'
 const hasWindow = typeof window !== 'undefined'
@@ -13,7 +13,7 @@ const hasWindow = typeof window !== 'undefined'
 // A price never travels without its currency. Carts saved before items had one,
 // and API responses that don't send one, are in US dollars.
 const priceFields = ({ price, currency, decimals }) => ({
-  price: Number(price) || 0,
+  price: typeof price === 'number' ? price : null,
   currency: currency ?? DEFAULT_CURRENCY,
   decimals: decimals ?? DEFAULT_DECIMALS,
 })
@@ -41,10 +41,17 @@ function readStored() {
   }
 }
 
+// An amount in any other currency is neither shown nor added up.
+export const hasPrice = (item) => item.price != null && item.currency === storefront.currency
+
 export const cart = reactive({
   items: readStored(),
   // Transient user-facing notices from revalidation (price changes, removals).
   notices: [],
+  // How many revalidations are running.
+  refreshing: 0,
+  // Why the total changed and has to be confirmed. The cart page shows it next to the checkout button.
+  confirmNotice: '',
 
   addItem(item) {
     const existing = this.items.find((i) => i.variantId === item.variantId)
@@ -100,18 +107,23 @@ export const cart = reactive({
     this.notices.splice(index, 1)
   },
 
-  // Available items only — unavailable items are excluded from the payable total.
-  get total() {
-    return this.items.reduce(
-      (sum, i) => (i._unavailable ? sum : sum + (i.price || 0) * i.quantity),
-      0,
-    )
+  get availableItems() {
+    return this.items.filter((i) => !i._unavailable)
   },
 
-  // The total as text. Every item is in the same currency, because the shop only
-  // ever asks for one, so the first item speaks for all of them.
+  // Available items only — unavailable items are excluded from the payable total.
+  // Null until all of them have a price in the shop's currency.
+  get total() {
+    const items = this.availableItems
+    if (!items.length || !items.every(hasPrice)) return null
+    return items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  },
+
+  // The total as text. A total means every available item is in the same currency,
+  // so the first one speaks for all of them.
   get formattedTotal() {
-    const { currency, decimals } = this.items[0] ?? {}
+    if (this.total === null) return '—'
+    const { currency, decimals } = this.availableItems[0]
     return formatPrice(this.total, currency, decimals)
   },
 
@@ -120,44 +132,57 @@ export const cart = reactive({
   },
 })
 
-// --- Revalidation on hydrate ----------------------------------------------
-// For each persisted item, confirm it's still enabled and re-sync its price
-// against the backend. Stale price → update + notice; disabled → flag.
+// --- Revalidation ---------------------------------------------------------
+// For each item, confirm it's still enabled and re-sync its price against the
+// backend, in the shop's currency. Stale price → update + notice; disabled → flag.
 export async function revalidateCart() {
-  if (!hasWindow) return
+  const currency = storefront.currency
+  if (!hasWindow || !currency) return
+  cart.refreshing += 1
   await Promise.all(
     cart.items.map(async (item) => {
       try {
-        const res = await fetch(
-          `${API_BASE_URL}/api/products/${item.productId}/variants/${item.variantId}`,
-        )
-        if (!res.ok) return
-        const { enabled, price, currency, decimals } = await res.json()
-        if (!enabled) {
+        const res = await fetchPriced(`/api/products/${item.productId}/variants/${item.variantId}`)
+        if (!res.ok && res.status !== 404) return
+        const { enabled, price, currency: priceCurrency, decimals } = await res.json()
+        // The shop changed currency meanwhile: the watcher below has started over.
+        if (currency !== storefront.currency) return
+        // Checkout refuses a missing or unpriced variant too.
+        if (!enabled || typeof price !== 'number') {
           item._unavailable = true
-          cart.notices.push(`"${item.name}" is no longer available.`)
+          const notice = `"${item.name}" is no longer available.`
+          if (!cart.notices.includes(notice)) cart.notices.push(notice)
           return
         }
         delete item._unavailable
-        if (typeof price !== 'number') return
-        const was = formatPrice(item.price, item.currency, item.decimals)
-        Object.assign(item, priceFields({ price, currency, decimals }))
+        const was = hasPrice(item) && formatPrice(item.price, item.currency, item.decimals)
+        Object.assign(item, priceFields({ price, currency: priceCurrency, decimals }))
         const now = formatPrice(item.price, item.currency, item.decimals)
-        if (now !== was) {
+        if (was && now !== was) {
           cart.notices.push(`Price of "${item.name}" updated from ${was} to ${now}.`)
         }
       } catch {
-        // Network hiccup — leave the item as-is; re-checked at next hydrate.
+        // Network hiccup — leave the item as-is; the cart page offers another try
+        // if it has no price.
       }
     }),
   )
+  cart.refreshing -= 1
 }
 
 if (hasWindow) {
+  let itemsFromOtherTab = false
+
   // Persist on any change.
   watch(
     () => cart.items,
     (items) => {
+      // Never write back what another tab wrote. Two tabs in different currencies
+      // would keep overwriting each other's prices.
+      if (itemsFromOtherTab) {
+        itemsFromOtherTab = false
+        return
+      }
       try {
         const serialized = JSON.stringify(
           items.map(({ productId, variantId, quantity, name, image, price, currency, decimals }) => ({
@@ -186,9 +211,24 @@ if (hasWindow) {
   // defensively anyway.
   window.addEventListener('storage', (e) => {
     if (e.key !== STORAGE_KEY) return
-    cart.items = readStored()
+    // Items this tab already has keep its own price and availability.
+    cart.items = readStored().map((item) => {
+      const mine = cart.items.find((i) => i.variantId === item.variantId)
+      return mine ? Object.assign(mine, { quantity: item.quantity }) : item
+    })
+    itemsFromOtherTab = true
+    if (cart.total === null) revalidateCart()
   })
 
-  // Kick off revalidation once on load if there's anything to check.
-  if (cart.items.length) revalidateCart()
+  // Runs once on load, when the currency is known, and again if it falls back to US dollars.
+  watch(
+    () => storefront.currency,
+    (currency, previous) => {
+      if (!cart.items.length) return
+      if (previous) {
+        cart.confirmNotice = `Prices in ${previous.toUpperCase()} aren't available right now, so we've switched to US dollars. Please check the new total before you check out.`
+      }
+      revalidateCart()
+    },
+  )
 }

@@ -53,9 +53,6 @@ const route = useRoute();
 
 const loading = ref(true);
 const error = ref(false);
-// The API doesn't send `decimals` for orders yet, so formatPrice assumes 2. That's right for dollars
-// and pounds, but an order in yen would show 100 times too little: the API has to send `decimals`
-// before the shop sells in a currency without them.
 const purchase = ref(null);
 
 onMounted(async () => {

@@ -28,14 +28,14 @@ const groups = [
       {
         name: 'Netlify',
         where: 'This website',
-        purpose: 'Hosts this website and delivers its pages to your browser.',
+        purpose: 'Hosts this website and delivers its pages to your browser. It also works out your country from your IP address, so the shop can show prices in your currency and tell you whether we ship to you.',
         kept: 'Set by Netlify.',
         link: { text: 'Netlify privacy policy', href: 'https://www.netlify.com/privacy/' },
       },
       {
         name: 'Render',
         where: "Our shop's server",
-        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It does not set cookies.",
+        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It receives your country to choose the currency. It does not set cookies.",
         kept: 'Set by Render.',
         link: { text: 'Render privacy policy', href: 'https://render.com/privacy' },
       },
@@ -65,7 +65,7 @@ const groups = [
     <div class="container">
       <h1>Cookie Notice</h1>
       <!-- Change this date whenever the content of this page changes. -->
-      <p>Last updated: 25 December 2026</p>
+      <p>Last updated: 27 December 2026</p>
       <p>
         This notice explains how LocoMobile uses cookies and similar technologies, why we use them, and the
         choices available to you.

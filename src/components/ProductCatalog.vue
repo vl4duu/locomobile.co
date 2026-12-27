@@ -11,6 +11,7 @@
     </svg>
     <div class="catalog-content">
       <h2>Product Catalog</h2>
+      <ShippingNotice/>
 
       <div v-if="loading" class="status-message">
         <div class="spinner"></div>
@@ -46,14 +47,15 @@
 </template>
 
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {useRouter} from 'vue-router';
 import {debugFlags} from '@/utils/debugFlags';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
-import {API_BASE_URL} from '@/config';
 import {formatPrice} from '@/domain/price';
 import {cardSummary} from '@/domain/variant';
 import {isClientProcessable} from '@/utils/imageProcessing';
+import {fetchPriced, storefront} from '@/storefront';
+import ShippingNotice from '@/components/ShippingNotice.vue';
 
 const router = useRouter();
 
@@ -62,24 +64,32 @@ const loading = ref(true);
 const error = ref(null);
 
 const fetchProducts = async () => {
+  const currency = storefront.currency;
+  if (!currency) return;
+  // When the currency changes midway, the watcher below starts over and this answer is dropped.
+  const isStale = () => currency !== storefront.currency;
   loading.value = true;
   error.value = null;
   try {
-    const response = await fetch(`${API_BASE_URL}/api/products`);
+    const response = await fetchPriced('/api/products');
+    if (isStale()) return;
     if (!response.ok) {
       throw new Error(`Failed to fetch products: ${response.statusText}`);
     }
     const data = await response.json();
+    if (isStale()) return;
     products.value = data.data || [];
   } catch (err) {
-    error.value = err.message;
+    if (!isStale()) error.value = err.message;
   } finally {
     await nextTick(() => {
       ScrollTrigger.refresh();
     });
-    loading.value = false;
+    if (!isStale()) loading.value = false;
   }
 };
+
+watch(() => storefront.currency, fetchProducts, {immediate: true});
 
 const catalogItems = computed(() => {
   const items = [];
@@ -173,7 +183,6 @@ function startNoise() {
 }
 
 onMounted(() => {
-  fetchProducts();
   if (!debugFlags.noNoise) startNoise();
 });
 
