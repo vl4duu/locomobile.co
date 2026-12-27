@@ -108,7 +108,7 @@ export default {
       try {
         this.renderer = new THREE.WebGLRenderer({
           canvas,
-          antialias: debugFlags.noAA ? false : !this.isIOS, // Disable antialias on iOS for performance
+          antialias: !debugFlags.noAA,
           alpha: true,
           powerPreference: "high-performance",
           precision: this.isIOS ? "lowp" : "mediump",
@@ -362,9 +362,8 @@ export default {
       this.renderer.domElement.style.imageRendering = '';
       this.renderer.setSize(this.displaySize.width, this.displaySize.height);
 
-      // Cap pixel ratio at 1.5x for Safari/iOS, 2x for others
-      const maxPixelRatio = (this.isSafari || this.isIOS) ? 1.5 : 2;
-      this.renderer.setPixelRatio(debugFlags.dpr ?? Math.min(window.devicePixelRatio, maxPixelRatio));
+      // Cap pixel ratio at 2x
+      this.renderer.setPixelRatio(debugFlags.dpr ?? Math.min(window.devicePixelRatio, 2));
     },
     addEventListeners: function () {
       window.addEventListener('resize', this.onWindowResize, {passive: true});
