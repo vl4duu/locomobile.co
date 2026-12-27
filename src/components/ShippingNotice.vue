@@ -8,7 +8,7 @@ const text = computed(() => {
   if (!storefront.noShipping) return null
   const { country, shippingCountries } = storefront.noShipping
   const destinations = shippingCountries.map((code) => countryNames.of(code)).join(', ')
-  return `We don't ship to your country (${countryNames.of(country.toUpperCase())}) yet. We ship to: ${destinations}.`
+  return `We don't ship to your country (${countryNames.of(country.toUpperCase())}) yet. We ship to: ${destinations}. Sending a gift there? You can still order.`
 })
 </script>
 
@@ -23,7 +23,8 @@ const text = computed(() => {
   border: 1px solid rgba(255, 255, 255, 0.4);
   background: rgba(0, 0, 0, 0.5);
   color: white;
-  font-size: 1rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.9rem;
   line-height: 1.5;
   text-align: left;
 }

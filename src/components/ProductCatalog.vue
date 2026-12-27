@@ -11,7 +11,6 @@
     </svg>
     <div class="catalog-content">
       <h2>Product Catalog</h2>
-      <ShippingNotice/>
 
       <div v-if="loading" class="status-message">
         <div class="spinner"></div>
@@ -55,7 +54,6 @@ import {formatPrice} from '@/domain/price';
 import {cardSummary} from '@/domain/variant';
 import {isClientProcessable} from '@/utils/imageProcessing';
 import {fetchPriced, storefront} from '@/storefront';
-import ShippingNotice from '@/components/ShippingNotice.vue';
 
 const router = useRouter();
 
