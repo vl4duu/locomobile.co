@@ -90,8 +90,15 @@
             </div>
           </div>
 
+          <ShippingNotice id="shipping-notice">This product does not ship to your country.</ShippingNotice>
+
           <div class="actions">
-            <button class="buy-now-button" :disabled="buyDisabled" @click="handleBuy">
+            <button
+              class="buy-now-button"
+              :disabled="buyDisabled"
+              :aria-describedby="storefront.noShipping ? 'shipping-notice' : undefined"
+              @click="handleBuy"
+            >
               {{ buyLabel }}
             </button>
           </div>
@@ -105,7 +112,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, watch, nextTick } from 'vue';
+import { computed, ref, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { cart } from '@/cart';
 import { formatPrice } from '@/domain/price';
@@ -124,7 +131,8 @@ import {
 
 const router = useRouter();
 const route = useRoute();
-import { API_BASE_URL } from '@/config';
+import { fetchPriced, storefront } from '@/storefront';
+import ShippingNotice from '@/components/ShippingNotice.vue';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 const props = defineProps(['id']);
@@ -136,24 +144,31 @@ const selectedOptions = ref({});
 const currentImageIndex = ref(0);
 
 const fetchProduct = async () => {
+  const currency = storefront.currency;
+  if (!currency) return;
+  // When the currency changes midway, the watcher below starts over and this answer is dropped.
+  const isStale = () => currency !== storefront.currency;
   loading.value = true;
   error.value = null;
   try {
-    const response = await fetch(`${API_BASE_URL}/api/products/${props.id}`);
+    const response = await fetchPriced(`/api/products/${props.id}`);
+    if (isStale()) return;
     if (!response.ok) {
       throw new Error(`Failed to fetch product: ${response.statusText}`);
     }
-    product.value = await response.json();
+    const data = await response.json();
+    if (isStale()) return;
+    product.value = data;
   } catch (err) {
     console.error('Error fetching product:', err);
-    error.value = err.message;
+    if (!isStale()) error.value = err.message;
   } finally {
-    loading.value = false;
+    if (!isStale()) loading.value = false;
     nextTick(() => { ScrollTrigger.refresh(); });
   }
 };
 
-onMounted(fetchProduct);
+watch(() => storefront.currency, fetchProduct, { immediate: true });
 
 // Labels come from the product's own option names (a hoodie says "Sizes", a
 // phone case says "Phone case sizes") — never hard-coded.
@@ -310,10 +325,16 @@ const displayPrice = computed(() =>
 );
 
 const buyDisabled = computed(
-  () => noPrimaryPicked.value || primaryOutOfStock.value || comboOutOfStock.value,
+  () =>
+    storefront.noShipping ||
+    noPrimaryPicked.value ||
+    primaryOutOfStock.value ||
+    comboOutOfStock.value,
 );
 
 const buyLabel = computed(() => {
+  // Greyed out: the notice above the button says why.
+  if (storefront.noShipping) return 'Buy Now';
   if (noPrimaryPicked.value) return `Select a ${primaryNoun.value}`;
   if (primaryOutOfStock.value || comboOutOfStock.value) return 'Out of stock';
   return 'Buy Now';

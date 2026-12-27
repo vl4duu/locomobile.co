@@ -34,14 +34,14 @@ const groups = [
       {
         name: 'Netlify',
         where: 'This website',
-        purpose: 'Hosts this website and delivers its pages to your browser.',
+        purpose: 'Hosts this website and delivers its pages to your browser. It also works out your country from your IP address, so the shop can show prices in your currency and tell you whether we ship to you.',
         kept: 'Set by Netlify.',
         link: { text: 'Netlify privacy policy', href: 'https://www.netlify.com/privacy/' },
       },
       {
         name: 'Render',
         where: "Our shop's server",
-        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It does not set cookies.",
+        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It receives your country to choose the currency. It does not set cookies.",
         kept: 'Set by Render.',
         link: { text: 'Render privacy policy', href: 'https://render.com/privacy' },
       },

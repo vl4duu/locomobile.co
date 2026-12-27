@@ -12,6 +12,8 @@
       </div>
 
       <div v-else class="cart-content">
+        <ShippingNotice>The products in your cart do not ship to your country.</ShippingNotice>
+
         <div v-if="cart.notices.length" class="notices">
           <div v-for="(note, i) in cart.notices" :key="i" class="notice">
             <span>{{ note }}</span>
@@ -29,6 +31,9 @@
             <div class="item-info">
               <span class="item-name">{{ item.name }}</span>
               <span v-if="item._unavailable" class="item-status">NO LONGER AVAILABLE</span>
+              <span v-else-if="!hasPrice(item)" class="item-price">
+                {{ refreshing ? 'LOADING PRICE...' : 'PRICE UNAVAILABLE' }}
+              </span>
               <span v-else class="item-price">{{ formatPrice(item.price, item.currency, item.decimals) }} each</span>
             </div>
 
@@ -47,8 +52,13 @@
             <span>TOTAL</span>
             <span>{{ cart.formattedTotal }}</span>
           </div>
+          <p v-if="cart.confirmNotice" class="notice confirm-notice" role="alert">{{ cart.confirmNotice }}</p>
           <p v-if="cart.hasUnavailable" class="checkout-warning">
             Remove unavailable items to check out.
+          </p>
+          <p v-if="missingPrices && !refreshing" class="checkout-warning">
+            We couldn't load every price.
+            <button @click="revalidateCart" class="retry-btn">TRY AGAIN</button>
           </p>
           <button @click="handleCheckout" :disabled="checkoutDisabled" class="checkout-btn">
             {{ loading ? 'PROCESSING...' : 'CHECKOUT' }}
@@ -62,16 +72,21 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { cart, rememberCheckout, revalidateCart } from '@/cart';
+import { cart, hasPrice, rememberCheckout, revalidateCart } from '@/cart';
 import { formatPrice } from '@/domain/price';
 
 const router = useRouter();
 import { API_BASE_URL } from '@/config';
+import { fallBackToDollars, storefront } from '@/storefront';
+import ShippingNotice from '@/components/ShippingNotice.vue';
 
 const loading = ref(false);
 
+const refreshing = computed(() => !storefront.currency || cart.refreshing > 0);
+const missingPrices = computed(() => cart.availableItems.some((item) => !hasPrice(item)));
+
 const checkoutDisabled = computed(
-  () => loading.value || cart.items.length === 0 || cart.hasUnavailable,
+  () => loading.value || cart.total === null || cart.hasUnavailable,
 );
 
 // Re-check availability/prices whenever the cart page is opened.
@@ -81,6 +96,7 @@ const handleCheckout = async () => {
   if (checkoutDisabled.value) return;
 
   loading.value = true;
+  cart.confirmNotice = '';
   try {
     const response = await fetch(`${API_BASE_URL}/api/create-checkout-session`, {
       method: 'POST',
@@ -92,7 +108,9 @@ const handleCheckout = async () => {
           productId: item.productId,
           variantId: item.variantId,
           quantity: item.quantity
-        }))
+        })),
+        currency: storefront.currency,
+        expectedTotal: cart.total,
       }),
     });
 
@@ -107,6 +125,13 @@ const handleCheckout = async () => {
       }
       cart.notices.push('Some items are no longer available.')
       await revalidateCart()
+    } else if (response.status === 409 && data.code === 'price_changed') {
+      // Before the refresh, which can replace it: the currency may go off offer meanwhile.
+      cart.confirmNotice = 'Prices have changed. Please check the new total, then check out again.'
+      await revalidateCart()
+    } else if (response.status === 400 && data.code === 'currency_unavailable') {
+      // cart.js sees the change, says so and refreshes the prices.
+      fallBackToDollars()
     } else {
       console.error('Checkout failed', data);
       alert('Checkout failed. Please try again.');
@@ -209,6 +234,10 @@ h1 {
   letter-spacing: 1px;
 }
 
+.confirm-notice {
+  margin: -20px 0 20px;
+}
+
 .notice-dismiss {
   background: none;
   border: none;
@@ -286,6 +315,15 @@ h1 {
   font-size: 0.8rem;
   letter-spacing: 1px;
   margin: -20px 0 20px;
+}
+
+.retry-btn {
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
 }
 
 .item-name {
