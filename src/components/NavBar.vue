@@ -1,7 +1,9 @@
 <script>
-import {defineComponent, h} from "vue";
+import {computed, defineComponent, h} from "vue";
 import { useRouter } from 'vue-router';
 import { API_BASE_URL } from '@/config';
+import { cart } from '@/cart';
+import MarkerNumber from '@/components/MarkerNumber.vue';
 import {NIcon, NMenu, NSplit} from "naive-ui";
 import {
   LogoYoutube,
@@ -22,9 +24,11 @@ function renderIcon(icon, classname, styling = defaultIconStyle) {
 }
 
 export default defineComponent({
-  components: {NMenu, NSplit},
+  components: {MarkerNumber, NMenu, NSplit},
   setup() {
     const router = useRouter();
+
+    const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0));
 
     const handleCheckout = () => {
       router.push('/cart');
@@ -64,7 +68,7 @@ export default defineComponent({
         key: "donate",
         icon: () => h("img", {
           src: dollarSign,
-          alt: "Donate",
+          alt: `Cart, ${cartCount.value} ${cartCount.value === 1 ? 'item' : 'items'}`,
           class: 'dollar-sign',
           onClick: handleCheckout,
           style: { cursor: 'pointer' }
@@ -75,7 +79,9 @@ export default defineComponent({
 
     return {
       mainMenuOptions,
-      linksMenuOptions
+      linksMenuOptions,
+      cartCount,
+      handleCheckout
     };
   }
 });
@@ -101,6 +107,10 @@ export default defineComponent({
           responsive
           key="menu-right"
       />
+      <!-- Hidden from screen readers because the logo's alt text already says the count. -->
+      <span v-if="cartCount" class="cart-count" aria-hidden="true" @click="handleCheckout">
+        <MarkerNumber :text="cartCount > 99 ? '99+' : String(cartCount)"/>
+      </span>
     </div>
   </div>
 </template>
@@ -192,6 +202,24 @@ export default defineComponent({
 
 .navbar-left {
   flex: 1;
+}
+
+.navbar-right {
+  position: relative;
+}
+
+/* Raised at the top right of the dollar sign, like an exponent. Out of the flow,
+   so the logo stays put when the number appears. The tap area overlaps the logo,
+   which opens the cart too. */
+.cart-count {
+  position: absolute;
+  z-index: 1; /* above the transparent edge of the logo image */
+  top: 0;
+  left: 26px;
+  width: 44px;
+  height: 44px;
+  padding: 13.7px 0 0 20px;
+  cursor: pointer;
 }
 
 @keyframes static-move {
