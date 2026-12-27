@@ -125,8 +125,9 @@ const handleCheckout = async () => {
       cart.notices.push('Some items are no longer available.')
       await revalidateCart()
     } else if (response.status === 409 && data.code === 'price_changed') {
-      await revalidateCart()
+      // Before the refresh, which can replace it: the currency may go off offer meanwhile.
       cart.confirmNotice = 'Prices have changed. Please check the new total, then check out again.'
+      await revalidateCart()
     } else if (response.status === 400 && data.code === 'currency_unavailable') {
       // cart.js sees the change, says so and refreshes the prices.
       fallBackToDollars()

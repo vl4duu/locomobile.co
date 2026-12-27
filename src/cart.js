@@ -135,9 +135,12 @@ export const cart = reactive({
 // --- Revalidation ---------------------------------------------------------
 // For each item, confirm it's still enabled and re-sync its price against the
 // backend, in the shop's currency. Stale price → update + notice; disabled → flag.
+let latestRefresh = 0
+
 export async function revalidateCart() {
   const currency = storefront.currency
   if (!hasWindow || !currency) return
+  const refresh = ++latestRefresh
   cart.refreshing += 1
   await Promise.all(
     cart.items.map(async (item) => {
@@ -145,8 +148,9 @@ export async function revalidateCart() {
         const res = await fetchPriced(`/api/products/${item.productId}/variants/${item.variantId}`)
         if (!res.ok && res.status !== 404) return
         const { enabled, price, currency: priceCurrency, decimals } = await res.json()
-        // The shop changed currency meanwhile: the watcher below has started over.
-        if (currency !== storefront.currency) return
+        // A newer refresh is on its way, or the shop changed currency and the watcher
+        // below starts one.
+        if (refresh !== latestRefresh || currency !== storefront.currency) return
         // Checkout refuses a missing or unpriced variant too.
         if (!enabled || typeof price !== 'number') {
           item._unavailable = true
@@ -219,6 +223,14 @@ if (hasWindow) {
     itemsFromOtherTab = true
     if (cart.total === null) revalidateCart()
   })
+
+  // The message is about this cart's total, so it goes when the cart is emptied.
+  watch(
+    () => cart.items.length,
+    (length) => {
+      if (!length) cart.confirmNotice = ''
+    },
+  )
 
   // Runs once on load, when the currency is known, and again if it falls back to US dollars.
   watch(
