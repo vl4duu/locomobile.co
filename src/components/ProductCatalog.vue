@@ -315,7 +315,7 @@ h2 {
 
 .product-card:hover .product-image img,
 .product-card:focus-visible .product-image img {
-  transform: rotate(20deg);
+  transform: rotate(14deg);
 }
 
 
