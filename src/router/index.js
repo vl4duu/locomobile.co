@@ -6,6 +6,7 @@ import ProductDetailsView from '@/views/ProductDetailsView.vue'
 import PayList from '@/views/PayList.vue'
 import OrderConfirmationView from '@/views/OrderConfirmationView.vue'
 import CookiesView from '@/views/CookiesView.vue'
+import { cart } from '@/cart'
 import { getLenis } from '@/lenis'
 
 const routes = [
@@ -25,6 +26,14 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+// Stripe sends buyers who cancel a payment to /?canceled=true. An empty cart page would be
+// a dead end, so without items they stay there.
+router.beforeEach((to) => {
+  if (to.path === '/' && to.query.canceled === 'true' && cart.items.length) {
+    return { path: '/cart', query: to.query, hash: to.hash }
+  }
 })
 
 router.afterEach(() => {

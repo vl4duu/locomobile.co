@@ -6,6 +6,8 @@
         <h1>PAY LIST</h1>
       </header>
 
+      <CancelledCheckoutNotice class="cancelled-region"/>
+
       <div v-if="cart.items.length === 0" class="empty-cart">
         <p>YOUR LIST IS EMPTY</p>
         <button @click="router.push('/')" class="shop-btn">BROWSE CATALOG</button>
@@ -78,6 +80,7 @@ import { formatPrice } from '@/domain/price';
 const router = useRouter();
 import { API_BASE_URL } from '@/config';
 import { fallBackToDollars, storefront } from '@/storefront';
+import CancelledCheckoutNotice from '@/components/CancelledCheckoutNotice.vue';
 import ShippingNotice from '@/components/ShippingNotice.vue';
 
 const loading = ref(false);
@@ -195,6 +198,10 @@ h1 {
 .back-btn:hover {
   background: white;
   color: black;
+}
+
+.cancelled-region:not(:empty) {
+  margin-bottom: 30px;
 }
 
 .empty-cart {

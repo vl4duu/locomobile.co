@@ -1,4 +1,5 @@
 <script setup>
+import CancelledCheckoutNotice from "@/components/CancelledCheckoutNotice.vue";
 import ProductCatalog from "@/components/ProductCatalog.vue";
 import {defineAsyncComponent, ref} from 'vue'
 
@@ -10,6 +11,7 @@ const showScene = ref(false);
 
 <template>
   <div class="home-view">
+    <CancelledCheckoutNotice class="cancelled-region"/>
     <div class="scene-container" :class="{ 'fade-in': showScene }">
       <ThreeGLBScene :visible="showScene" @loaded="showScene = true"/>
     </div>
@@ -22,6 +24,22 @@ const showScene = ref(false);
   width: 100%;
   margin: 0;
   padding: 0;
+}
+
+.cancelled-region {
+  position: fixed;
+  top: 120px;
+  left: 20px;
+  right: 20px;
+  /* Above the nav bar (9999) and the consent bar (10000). */
+  z-index: 10001;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cancelled-region > :deep(*) {
+  pointer-events: auto;
 }
 
 .scene-container {
