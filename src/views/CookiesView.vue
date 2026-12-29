@@ -67,7 +67,9 @@ const groups = [
 </script>
 
 <template>
-  <div class="cookies-view">
+  <!-- Keep "cookie", "consent" and "gdpr" out of class names and ids here: cookie-popup blockers hide
+       elements by name on every site, and they hid this whole page when its class was "cookies-view". -->
+  <div class="notice-page">
     <div class="container">
       <h1>Cookie Notice</h1>
       <!-- Change this date whenever the content of this page changes. -->
@@ -142,7 +144,7 @@ const groups = [
 </template>
 
 <style scoped>
-.cookies-view {
+.notice-page {
   min-height: 100vh;
   padding: 200px 0 60px;
   color: white;
@@ -218,7 +220,7 @@ a:focus-visible {
 }
 
 @media (max-width: 768px) {
-  .cookies-view {
+  .notice-page {
     padding-top: 150px;
   }
 

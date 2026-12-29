@@ -54,18 +54,20 @@ function formatDate(iso) {
 </script>
 
 <template>
+  <!-- Keep "cookie", "consent" and "gdpr" out of class names and ids here: cookie-popup blockers hide
+       elements by name on every site, and they hid this bar when its class was "consent-bar". -->
   <section
     v-if="consentOpen"
     ref="bar"
-    class="consent-bar"
-    aria-labelledby="consent-title"
+    class="choice-panel"
+    aria-labelledby="choice-title"
     tabindex="-1"
     data-lenis-prevent
     @keydown.esc="consentChoice && closeConsentSettings()"
   >
-    <div class="consent-inner">
-      <div class="consent-text">
-        <h2 id="consent-title">Your cookie choices</h2>
+    <div class="choice-inner">
+      <div class="choice-text">
+        <h2 id="choice-title">Your cookie choices</h2>
         <p>
           We use cookies and similar technologies that are necessary to run our shop. With your consent, we
           would also use optional ones to understand how the shop is used and to fix errors. You can change
@@ -95,7 +97,7 @@ function formatDate(iso) {
           {{ formatDate(consentChoice.date) }}.
         </p>
       </div>
-      <div class="consent-actions">
+      <div class="choice-actions">
         <button type="button" class="choice" @click="saveConsent({ analytics: false })">Reject</button>
         <button type="button" class="choice" @click="saveConsent({ analytics: true })">Accept</button>
         <button v-if="consentChoice" type="button" class="close" @click="closeConsentSettings">
@@ -107,7 +109,7 @@ function formatDate(iso) {
 </template>
 
 <style scoped>
-.consent-bar {
+.choice-panel {
   position: fixed;
   left: 0;
   right: 0;
@@ -124,11 +126,11 @@ function formatDate(iso) {
   font-size: 0.85rem;
 }
 
-.consent-bar:focus {
+.choice-panel:focus {
   outline: none;
 }
 
-.consent-inner {
+.choice-inner {
   max-width: 1100px;
   margin: 0 auto;
   display: flex;
@@ -136,7 +138,7 @@ function formatDate(iso) {
   gap: 32px;
 }
 
-.consent-text {
+.choice-text {
   flex: 1;
 }
 
@@ -146,7 +148,7 @@ h2 {
   text-transform: uppercase;
 }
 
-.consent-text a {
+.choice-text a {
   color: white;
   text-decoration: underline;
 }
@@ -177,7 +179,7 @@ dd {
   margin: 0;
 }
 
-.consent-actions {
+.choice-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -219,13 +221,13 @@ a:focus-visible {
 }
 
 @media (max-width: 768px) {
-  .consent-inner {
+  .choice-inner {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
   }
 
-  .consent-actions {
+  .choice-actions {
     width: 100%;
   }
 }
