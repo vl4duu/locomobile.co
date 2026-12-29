@@ -1,6 +1,5 @@
 <script setup>
 import NavBar from "@/components/NavBar.vue";
-import CancelledCheckoutNotice from "@/components/CancelledCheckoutNotice.vue";
 import ConsentBanner from "@/components/ConsentBanner.vue";
 import SiteFooter from "@/components/SiteFooter.vue";
 import { onMounted } from 'vue'
@@ -30,7 +29,6 @@ onMounted(() => {
   <ConsentBanner/>
   <main>
     <NavBar/>
-    <CancelledCheckoutNotice/>
     <router-view />
   </main>
   <SiteFooter/>
