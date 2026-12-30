@@ -62,6 +62,14 @@ function onKeydown({ key }) {
   if (key === 'Escape') closeMenu()
 }
 
+// From 768px up the button is hidden and loses focus, in some browsers before this runs.
+function onWidthChange() {
+  if (menuOpen.value && [menuButton.value, document.body].includes(document.activeElement)) {
+    nav.value.querySelector('a').focus({ preventScroll: true })
+  }
+  closeMenu()
+}
+
 // Before the router scrolls, which Lenis ignores while it's stopped. Covers the back button.
 const stopGuard = useRouter().beforeEach(() => closeMenu())
 
@@ -71,7 +79,7 @@ onMounted(() => {
   document.addEventListener('pointerdown', onPointerDown)
   document.addEventListener('focusin', onFocusIn)
   document.addEventListener('keydown', onKeydown)
-  desktop.addEventListener('change', closeMenu)
+  desktop.addEventListener('change', onWidthChange)
 })
 
 onBeforeUnmount(() => {
@@ -81,12 +89,18 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointerDown)
   document.removeEventListener('focusin', onFocusIn)
   document.removeEventListener('keydown', onKeydown)
-  desktop.removeEventListener('change', closeMenu)
+  desktop.removeEventListener('change', onWidthChange)
 })
 </script>
 
 <template>
-  <header ref="bar" class="navbar" :class="{ solid: scrolled || menuOpen, open: menuOpen }">
+  <!-- Any link closes the menu, on capture, so the page can scroll again before the router reacts. -->
+  <header
+      ref="bar"
+      class="navbar"
+      :class="{ solid: scrolled || menuOpen, open: menuOpen }"
+      @click.capture="$event.target.closest('a') && closeMenu()"
+  >
     <router-link to="/" class="logo" aria-label="Locomobile, home">
       <img :src="radioTower" alt="" class="tower" draggable="false"/>
       <img :src="wordmark" alt="" class="wordmark" draggable="false"/>
@@ -103,14 +117,7 @@ onBeforeUnmount(() => {
       {{ menuOpen ? 'Close' : 'Menu' }}<span class="plus"></span>
     </button>
 
-    <!-- Closes on capture, so the page can scroll again before the router reacts to the click. -->
-    <nav
-        id="main-menu"
-        ref="nav"
-        aria-label="Main"
-        data-lenis-prevent
-        @click.capture="$event.target.closest('a') && closeMenu()"
-    >
+    <nav id="main-menu" ref="nav" aria-label="Main" data-lenis-prevent>
       <component
           :is="link.to ? RouterLink : 'a'"
           v-for="(link, i) in links"
@@ -294,14 +301,16 @@ nav {
   .roll {
     transition: transform 0.25s ease-out;
   }
+}
 
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
   .link:focus-visible .roll {
     transform: translateY(-50%);
     transition-duration: 0.35s;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) and (hover: hover) {
   .link:hover .roll {
     transform: translateY(-50%);
     transition-duration: 0.35s;
@@ -322,7 +331,7 @@ nav {
     top: var(--nav-height);
     left: 0;
     right: 0;
-    height: calc(100svh - var(--nav-height));
+    bottom: 0;
     /* Not display: none, so the pixel font is loaded before the menu opens. */
     visibility: hidden;
     flex-direction: column;
@@ -351,10 +360,6 @@ nav {
 
   .window {
     height: auto;
-  }
-
-  .navbar .roll {
-    transform: none;
   }
 
   .pixel-copy {
