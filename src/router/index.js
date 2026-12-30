@@ -6,6 +6,7 @@ import ProductDetailsView from '@/views/ProductDetailsView.vue'
 import PayList from '@/views/PayList.vue'
 import OrderConfirmationView from '@/views/OrderConfirmationView.vue'
 import CookiesView from '@/views/CookiesView.vue'
+import ComingSoonView from '@/views/ComingSoonView.vue'
 import { cart } from '@/cart'
 import { getLenis } from '@/lenis'
 
@@ -20,6 +21,8 @@ const routes = [
   { path: '/cart', name: 'cart', component: PayList },
   { path: '/order-confirmation', name: 'order-confirmation', component: OrderConfirmationView },
   { path: '/cookies', name: 'cookies', component: CookiesView },
+  { path: '/about', name: 'about', component: ComingSoonView, props: { title: 'About' } },
+  { path: '/music', name: 'music', component: ComingSoonView, props: { title: 'Music' } },
   { path: '/:pathMatch(.*)*', component: HomeView },
 ]
 
@@ -36,15 +39,32 @@ router.beforeEach((to) => {
   }
 })
 
-router.afterEach(() => {
+// "Shop" in the nav bar is /#shop, the catalog on the home page.
+function scrollToShop(smooth) {
   const lenis = getLenis()
-  if (lenis) {
-    lenis.scrollTo(0, { immediate: true })
-  } else {
-    window.scrollTo(0, 0)
+  if (!lenis) return
+  // The offset is the page's scroll-padding-top (App.vue), which Lenis doesn't apply.
+  // Lenis measures a new page only after a delay, and until then stops at the old page's end.
+  lenis.resize()
+  lenis.scrollTo('#shop', { offset: -150, immediate: !smooth })
+}
+
+router.afterEach((to, from) => {
+  const lenis = getLenis()
+  const toShop = to.name === 'home' && to.hash === '#shop'
+  const fromHome = from.name === 'home'
+  if (!(toShop && fromHome)) {
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true })
+    } else {
+      window.scrollTo(0, 0)
+    }
   }
   nextTick(() => {
     ScrollTrigger.refresh()
+    if (toShop) {
+      scrollToShop(fromHome && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    }
   })
 })
 

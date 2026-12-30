@@ -9,7 +9,7 @@
                                              -1.1 -1.1 -1.1 3.3 0"/>
       </filter>
     </svg>
-    <div class="catalog-content">
+    <div id="shop" class="catalog-content">
       <h2>Product Catalog</h2>
 
       <div v-if="loading" class="status-message">
