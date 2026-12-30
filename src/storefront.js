@@ -9,6 +9,8 @@ export const storefront = reactive({
   // The one currency the shop shows and charges. Null until we know it: until then, ask for no
   // prices and show none. Watch it, because it can still fall back to US dollars later.
   currency: null,
+  // The visitor's two-letter country code, or null while we don't know it.
+  country: null,
   // True only when we know the visitor is in a country we don't ship to.
   noShipping: false,
 })
@@ -19,6 +21,7 @@ async function lookUp() {
   // gets the site's HTML instead, so only two letters count as an answer.
   const country = (await (await fetch('/country', { signal })).text()).trim()
   if (!/^[a-z]{2}$/i.test(country)) return DEFAULT_CURRENCY
+  storefront.country = country.toUpperCase()
 
   const response = await fetch(`${API_BASE_URL}/api/storefront?country=${country}`, { signal })
   if (!response.ok) return DEFAULT_CURRENCY

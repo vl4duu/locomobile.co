@@ -90,13 +90,15 @@
             </div>
           </div>
 
-          <ShippingNotice id="shipping-notice">This product does not ship to your country.</ShippingNotice>
+          <ShippingNotice v-if="cannotShip" id="shipping-notice">
+            This {{ productCannotShip ? 'product' : 'option' }} does not ship to your country.
+          </ShippingNotice>
 
           <div class="actions">
             <button
               class="buy-now-button"
               :disabled="buyDisabled"
-              :aria-describedby="storefront.noShipping ? 'shipping-notice' : undefined"
+              :aria-describedby="cannotShip ? 'shipping-notice' : undefined"
               @click="handleBuy"
             >
               {{ buyLabel }}
@@ -303,6 +305,24 @@ const comboOutOfStock = computed(
   () => !noPrimaryPicked.value && !primaryOutOfStock.value && !selectedVariant.value,
 );
 
+// --- Delivery ---------------------------------------------------------------
+// Printify can deliver some products, or some of their variants, to fewer countries than the shop
+// ships to. When we don't know the visitor's country, or the API doesn't say, checkout decides.
+const shipsToVisitor = (variant) =>
+  !storefront.country ||
+  !variant.shippingCountries ||
+  variant.shippingCountries.includes(storefront.country);
+
+const productCannotShip = computed(() => {
+  if (storefront.noShipping) return true;
+  const enabled = product.value?.variants?.filter((v) => v.is_enabled) ?? [];
+  return enabled.length > 0 && !enabled.some(shipsToVisitor);
+});
+const cannotShip = computed(
+  () =>
+    productCannotShip.value || (!!selectedVariant.value && !shipsToVisitor(selectedVariant.value)),
+);
+
 // Image follows the best ENABLED variant matching the current (partial)
 // selection — never a disabled, image-less combo, and never all-images dump.
 const imgVariant = computed(() => imageVariant(product.value, selectedOptions.value));
@@ -326,7 +346,7 @@ const displayPrice = computed(() =>
 
 const buyDisabled = computed(
   () =>
-    storefront.noShipping ||
+    cannotShip.value ||
     noPrimaryPicked.value ||
     primaryOutOfStock.value ||
     comboOutOfStock.value,
@@ -334,7 +354,7 @@ const buyDisabled = computed(
 
 const buyLabel = computed(() => {
   // Greyed out: the notice above the button says why.
-  if (storefront.noShipping) return 'Buy Now';
+  if (cannotShip.value) return 'Buy Now';
   if (noPrimaryPicked.value) return `Select a ${primaryNoun.value}`;
   if (primaryOutOfStock.value || comboOutOfStock.value) return 'Out of stock';
   return 'Buy Now';

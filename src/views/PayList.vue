@@ -14,7 +14,7 @@
       </div>
 
       <div v-else class="cart-content">
-        <ShippingNotice>The products in your cart do not ship to your country.</ShippingNotice>
+        <ShippingNotice v-if="storefront.noShipping">The products in your cart do not ship to your country.</ShippingNotice>
 
         <div v-if="cart.notices.length" class="notices">
           <div v-for="(note, i) in cart.notices" :key="i" class="notice">
@@ -62,6 +62,7 @@
             We couldn't load every price.
             <button @click="revalidateCart" class="retry-btn">TRY AGAIN</button>
           </p>
+          <p v-if="deliveryNotice" class="notice confirm-notice" role="alert">{{ deliveryNotice }}</p>
           <button @click="handleCheckout" :disabled="checkoutDisabled" class="checkout-btn">
             {{ loading ? 'PROCESSING...' : 'CHECKOUT' }}
           </button>
@@ -72,7 +73,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { cart, hasPrice, rememberCheckout, revalidateCart } from '@/cart';
 import { formatPrice } from '@/domain/price';
@@ -84,6 +85,9 @@ import CancelledCheckoutNotice from '@/components/CancelledCheckoutNotice.vue';
 import ShippingNotice from '@/components/ShippingNotice.vue';
 
 const loading = ref(false);
+// Why checkout refused to deliver this cart, naming the items. Out of date once one is removed.
+const deliveryNotice = ref('');
+watch(() => cart.items.length, () => { deliveryNotice.value = ''; });
 
 const refreshing = computed(() => !storefront.currency || cart.refreshing > 0);
 const missingPrices = computed(() => cart.availableItems.some((item) => !hasPrice(item)));
@@ -100,6 +104,7 @@ const handleCheckout = async () => {
 
   loading.value = true;
   cart.confirmNotice = '';
+  deliveryNotice.value = '';
   try {
     const response = await fetch(`${API_BASE_URL}/api/create-checkout-session`, {
       method: 'POST',
@@ -128,6 +133,8 @@ const handleCheckout = async () => {
       }
       cart.notices.push('Some items are no longer available.')
       await revalidateCart()
+    } else if (response.status === 400 && data.code === 'not_deliverable') {
+      deliveryNotice.value = data.error;
     } else if (response.status === 409 && data.code === 'price_changed') {
       // Before the refresh, which can replace it: the currency may go off offer meanwhile.
       cart.confirmNotice = 'Prices have changed. Please check the new total, then check out again.'
