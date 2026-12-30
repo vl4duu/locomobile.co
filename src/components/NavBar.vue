@@ -390,11 +390,15 @@ nav {
 
 @media (max-width: 767.98px) {
   .navbar {
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: auto 1fr auto;
   }
 
+  /* Centred between the lettering and the dollar sign as drawn, whose transparent sides differ. */
   .menu-button {
     display: flex;
+    justify-self: center;
+    position: relative;
+    left: 1.2px;
   }
 
   nav {
