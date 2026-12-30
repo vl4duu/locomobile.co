@@ -1,9 +1,5 @@
-<script setup>
-import { storefront } from '@/storefront'
-</script>
-
 <template>
-  <p v-if="storefront.noShipping" class="shipping-notice"><slot /></p>
+  <p class="shipping-notice"><slot /></p>
 </template>
 
 <style scoped>
