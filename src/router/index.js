@@ -43,9 +43,10 @@ router.beforeEach((to) => {
 function scrollToShop(smooth) {
   const lenis = getLenis()
   if (!lenis) return
+  // The offset is the page's scroll-padding-top (App.vue), which Lenis doesn't apply.
   // Lenis measures a new page only after a delay, and until then stops at the old page's end.
   lenis.resize()
-  lenis.scrollTo('#shop', { offset: -110, immediate: !smooth })
+  lenis.scrollTo('#shop', { offset: -150, immediate: !smooth })
 }
 
 router.afterEach((to, from) => {

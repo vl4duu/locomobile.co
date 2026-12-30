@@ -359,7 +359,7 @@ const handleBuy = () => {
 <style scoped>
 .product-details-view {
   min-height: 100vh;
-  padding-top: var(--nav-height);
+  padding-top: 200px;
   background: #000;
   color: white;
 }

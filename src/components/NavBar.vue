@@ -23,10 +23,6 @@ function linkProps({ to, href }) {
 
 const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0))
 
-// The bar is see-through at the top of the page and solid once content runs under it.
-const scrolled = ref(false)
-const onScroll = () => { scrolled.value = window.scrollY > 10 }
-
 // Below 768px the links are in a menu that covers the page under the bar.
 const menuOpen = ref(false)
 const bar = ref(null)
@@ -74,8 +70,6 @@ function onWidthChange() {
 const stopGuard = useRouter().beforeEach(() => closeMenu())
 
 onMounted(() => {
-  onScroll()
-  window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('pointerdown', onPointerDown)
   document.addEventListener('focusin', onFocusIn)
   document.addEventListener('keydown', onKeydown)
@@ -85,7 +79,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   closeMenu()
   stopGuard()
-  window.removeEventListener('scroll', onScroll)
   document.removeEventListener('pointerdown', onPointerDown)
   document.removeEventListener('focusin', onFocusIn)
   document.removeEventListener('keydown', onKeydown)
@@ -98,7 +91,7 @@ onBeforeUnmount(() => {
   <header
       ref="bar"
       class="navbar"
-      :class="{ solid: scrolled || menuOpen, open: menuOpen }"
+      :class="{ open: menuOpen }"
       @click.capture="$event.target.closest('a') && closeMenu()"
   >
     <router-link to="/" class="logo" aria-label="Locomobile, home">
@@ -129,7 +122,7 @@ onBeforeUnmount(() => {
         <span class="window">
           <span class="roll">
             <span class="label">{{ link.label }}</span>
-            <span class="pixel-copy" aria-hidden="true">{{ link.label }}</span>
+            <span class="copy" aria-hidden="true">{{ link.label }}</span>
           </span>
         </span>
       </component>
@@ -153,13 +146,6 @@ html.menu-open {
 </style>
 
 <style scoped>
-@font-face {
-  font-family: 'Pixelify Sans';
-  src: url('@/assets/fonts/PixelifySans-Regular-latin.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-
 .navbar {
   position: fixed;
   top: 0;
@@ -170,7 +156,7 @@ html.menu-open {
   /* Equal sides keep the links in the middle of the page. */
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: var(--nav-height);
+  height: 52px;
   padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   color: white;
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -179,7 +165,96 @@ html.menu-open {
   user-select: none;
 }
 
-.navbar.solid {
+/* The static: moving noise over a dark fade. On its own layer, so its mask doesn't fade the row,
+   and it doesn't block clicks on the page below the row. */
+.navbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 180px;
+  pointer-events: none;
+  --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.22'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background:
+    var(--noise),
+    linear-gradient(
+      to bottom,
+      rgba(24, 24, 24, 1) 0%,
+      rgba(24, 24, 24, 0.98) 6%,
+      rgba(24, 24, 24, 0.89) 12%,
+      rgba(24, 24, 24, 0.819) 18%,
+      rgba(24, 24, 24, 0.73) 24%,
+      rgba(24, 24, 24, 0.628) 30%,
+      rgba(24, 24, 24, 0.518) 36%,
+      rgba(24, 24, 24, 0.407) 42%,
+      rgba(24, 24, 24, 0.3) 48%,
+      rgba(24, 24, 24, 0.203) 54%,
+      rgba(24, 24, 24, 0.122) 60%,
+      rgba(24, 24, 24, 0.061) 67%,
+      rgba(24, 24, 24, 0.022) 74%,
+      rgba(24, 24, 24, 0.005) 82%,
+      rgba(24, 24, 24, 0.001) 90%,
+      rgba(24, 24, 24, 0) 100%
+    );
+  background-blend-mode: soft-light;
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    rgba(0, 0, 0, 1) 35%,
+    rgba(0, 0, 0, 0.966) 40.7%,
+    rgba(0, 0, 0, 0.884) 46.1%,
+    rgba(0, 0, 0, 0.771) 51.1%,
+    rgba(0, 0, 0, 0.641) 55.9%,
+    rgba(0, 0, 0, 0.508) 60.5%,
+    rgba(0, 0, 0, 0.381) 64.9%,
+    rgba(0, 0, 0, 0.269) 69.2%,
+    rgba(0, 0, 0, 0.176) 73.4%,
+    rgba(0, 0, 0, 0.106) 77.6%,
+    rgba(0, 0, 0, 0.057) 81.9%,
+    rgba(0, 0, 0, 0.026) 86.2%,
+    rgba(0, 0, 0, 0.009) 90.6%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    rgba(0, 0, 0, 1) 35%,
+    rgba(0, 0, 0, 0.966) 40.7%,
+    rgba(0, 0, 0, 0.884) 46.1%,
+    rgba(0, 0, 0, 0.771) 51.1%,
+    rgba(0, 0, 0, 0.641) 55.9%,
+    rgba(0, 0, 0, 0.508) 60.5%,
+    rgba(0, 0, 0, 0.381) 64.9%,
+    rgba(0, 0, 0, 0.269) 69.2%,
+    rgba(0, 0, 0, 0.176) 73.4%,
+    rgba(0, 0, 0, 0.106) 77.6%,
+    rgba(0, 0, 0, 0.057) 81.9%,
+    rgba(0, 0, 0, 0.026) 86.2%,
+    rgba(0, 0, 0, 0.009) 90.6%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Behind the open menu the same static covers the screen, on a solid base. */
+.navbar.open::before {
+  position: fixed;
+  height: 100%;
+  background:
+    var(--noise) 0 0 / 180px 180px,
+    linear-gradient(rgba(24, 24, 24, 0.6) 0 0);
+  backdrop-filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.navbar.open::after {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  inset: 0;
   background: var(--color-background);
 }
 
@@ -226,7 +301,7 @@ html.menu-open {
   display: none;
   align-items: center;
   gap: 8px;
-  padding: 0 8px;
+  padding: 12px 8px 0; /* as .link */
   border: none;
   font: inherit;
   cursor: pointer;
@@ -251,10 +326,11 @@ nav {
 .navbar .link {
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  /* The top padding puts the text on the same baseline as the wordmark's letters. */
+  padding: 12px 16px 0;
 }
 
-/* One line high. The roll is two lines: the label, and a copy of it in the pixel font. */
+/* One line high. The roll is two lines: the label and a copy of it. */
 .window {
   height: 18px;
   overflow: hidden;
@@ -262,12 +338,8 @@ nav {
 
 .roll,
 .label,
-.pixel-copy {
+.copy {
   display: block;
-}
-
-.pixel-copy {
-  font-family: 'Pixelify Sans', monospace;
 }
 
 .navbar .cart {
@@ -294,6 +366,10 @@ nav {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .navbar::before {
+    animation: static-move 0.2s infinite;
+  }
+
   .plus {
     transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -327,25 +403,23 @@ nav {
   }
 
   nav {
+    display: none;
     position: fixed;
-    top: var(--nav-height);
+    top: 52px;
     left: 0;
     right: 0;
     bottom: 0;
-    /* Not display: none, so the pixel font is loaded before the menu opens. */
-    visibility: hidden;
     flex-direction: column;
     gap: 4px;
     padding: 16px;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    background: var(--color-background);
     border: solid rgba(255, 255, 255, 0.2);
     border-width: 1px 0;
   }
 
   .open nav {
-    visibility: visible;
+    display: flex;
   }
 
   .navbar .link {
@@ -353,7 +427,6 @@ nav {
     height: 61px;
     padding: 8px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    font-family: 'Pixelify Sans', monospace;
     font-size: 20px;
     line-height: 26px;
   }
@@ -362,7 +435,7 @@ nav {
     height: auto;
   }
 
-  .pixel-copy {
+  .copy {
     display: none;
   }
 }
@@ -371,6 +444,20 @@ nav {
   .open .link {
     animation: row-in 0.3s ease-out calc(var(--row) * 40ms) backwards;
   }
+}
+
+@keyframes static-move {
+  0% { background-position: 0 0, 0 0; }
+  10% { background-position: 10px 10px, 0 0; }
+  20% { background-position: -10px 5px, 0 0; }
+  30% { background-position: 15px -10px, 0 0; }
+  40% { background-position: -5px 15px, 0 0; }
+  50% { background-position: 10px -5px, 0 0; }
+  60% { background-position: -15px 10px, 0 0; }
+  70% { background-position: 5px -15px, 0 0; }
+  80% { background-position: -10px -10px, 0 0; }
+  90% { background-position: 15px 5px, 0 0; }
+  100% { background-position: 0 0, 0 0; }
 }
 
 @keyframes row-in {

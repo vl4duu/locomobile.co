@@ -14,7 +14,7 @@ defineProps({ title: { type: String, required: true } })
 <style scoped>
 .coming-soon {
   min-height: 100vh;
-  padding: var(--page-top) 0 60px;
+  padding: 200px 0 60px;
   color: white;
   background: #121212;
   font-family: 'Courier New', Courier, monospace;
@@ -33,5 +33,11 @@ h1 {
   font-size: 1.5rem;
   letter-spacing: 4px;
   text-transform: uppercase;
+}
+
+@media (max-width: 768px) {
+  .coming-soon {
+    padding-top: 150px;
+  }
 }
 </style>

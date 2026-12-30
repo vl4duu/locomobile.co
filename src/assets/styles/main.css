@@ -1,17 +1,5 @@
 @import 'base.css';
 
-:root {
-  /* The fixed bar at the top (NavBar.vue), and where a page's content starts below it. */
-  --nav-height: 52px;
-  --page-top: calc(var(--nav-height) + 40px);
-}
-
-@media (max-width: 768px) {
-  :root {
-    --page-top: calc(var(--nav-height) + 24px);
-  }
-}
-
 #app {
   width: 100%;
   margin: 0;
