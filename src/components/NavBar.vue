@@ -155,9 +155,9 @@ html.menu-open {
   display: grid;
   /* Equal sides keep the links in the middle of the page. */
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  height: 52px;
-  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  align-items: end;
+  height: 104px;
+  padding: 0 env(safe-area-inset-right) 4px env(safe-area-inset-left);
   color: white;
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 12px;
@@ -280,28 +280,29 @@ html.menu-open {
 .navbar .logo {
   justify-self: start;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: 8px;
-  padding: 0 8px;
+  gap: 6px;
+  height: 70px;
+  margin-left: 22px;
+  padding: 0 0 0 16px;
 }
 
 /* The pictures have wide transparent sides, which `cover` cuts off. */
 .tower {
-  width: 26px;
-  height: 48px;
+  width: 38px;
+  height: 70px;
   object-fit: cover;
 }
 
 .wordmark {
-  height: 26px;
+  height: 30px;
+  margin-top: 29.5px;
 }
 
 .menu-button {
   display: none;
   align-items: center;
   gap: 8px;
-  padding: 12px 8px 0; /* as .link */
+  padding: 8px 8px 0; /* as .link */
   border: none;
   font: inherit;
   cursor: pointer;
@@ -326,8 +327,8 @@ nav {
 .navbar .link {
   display: flex;
   align-items: center;
-  /* The top padding puts the text on the same baseline as the wordmark's letters. */
-  padding: 12px 16px 0;
+  /* The top padding puts the text level with the bottom of the wordmark's letters. */
+  padding: 8px 16px 0;
 }
 
 /* One line high. The roll is two lines: the label and a copy of it. */
@@ -346,23 +347,24 @@ nav {
   justify-self: end;
   position: relative;
   width: 48px;
-  margin-right: 4px;
+  height: 70px;
+  margin-right: 29px;
 }
 
 .dollar-sign {
   position: absolute;
-  top: -5px;
+  top: 0;
   left: 10px;
-  width: 18px;
-  height: 54px;
+  width: 24px;
+  height: 70px;
   object-fit: cover;
 }
 
 /* Raised at the top right of the dollar sign, like an exponent. */
 .cart-count {
   position: absolute;
-  top: 1px;
-  left: 27px;
+  top: 8.7px;
+  left: 31px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -405,7 +407,7 @@ nav {
   nav {
     display: none;
     position: fixed;
-    top: 52px;
+    top: 104px;
     left: 0;
     right: 0;
     bottom: 0;
@@ -437,6 +439,24 @@ nav {
 
   .copy {
     display: none;
+  }
+}
+
+/* Just enough room between the logo and the cart. */
+@media (max-width: 374.98px) {
+  .menu-button {
+    padding: 8px 2px 0;
+  }
+}
+
+/* Narrower still, the logo and the cart move towards the edges. */
+@media (max-width: 359.98px) {
+  .navbar .logo {
+    margin-left: 8px;
+  }
+
+  .navbar .cart {
+    margin-right: 4px;
   }
 }
 
