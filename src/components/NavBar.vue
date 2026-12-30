@@ -302,7 +302,8 @@ html.menu-open {
   display: none;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 0; /* as .link */
+  margin-bottom: 5px; /* as .link */
+  padding: 0 8px;
   border: none;
   font: inherit;
   cursor: pointer;
@@ -327,8 +328,9 @@ nav {
 .navbar .link {
   display: flex;
   align-items: center;
-  /* The top padding puts the text level with the bottom of the wordmark's letters. */
-  padding: 8px 16px 0;
+  /* Puts the middle of the text level with the middle of the wordmark's letters. */
+  margin-bottom: 5px;
+  padding: 0 16px;
 }
 
 /* One line high. The roll is two lines: the label and a copy of it. */
@@ -427,6 +429,7 @@ nav {
   .navbar .link {
     flex-shrink: 0;
     height: 61px;
+    margin-bottom: 0;
     padding: 8px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     font-size: 20px;
@@ -445,7 +448,7 @@ nav {
 /* Just enough room between the logo and the cart. */
 @media (max-width: 374.98px) {
   .menu-button {
-    padding: 8px 2px 0;
+    padding: 0 2px;
   }
 }
 
