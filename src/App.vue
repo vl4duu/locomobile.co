@@ -50,6 +50,7 @@ footer {
 
 <style>
 html {
+  scroll-padding-top: var(--nav-height);
   scroll-padding-bottom: var(--consent-bar-height, 0);
 }
 </style>

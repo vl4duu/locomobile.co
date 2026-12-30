@@ -146,7 +146,7 @@ const groups = [
 <style scoped>
 .notice-page {
   min-height: 100vh;
-  padding: 200px 0 60px;
+  padding: var(--page-top) 0 60px;
   color: white;
   background: #121212;
   font-family: 'Courier New', Courier, monospace;
@@ -220,10 +220,6 @@ a:focus-visible {
 }
 
 @media (max-width: 768px) {
-  .notice-page {
-    padding-top: 150px;
-  }
-
   dl {
     grid-template-columns: 1fr;
     gap: 0;

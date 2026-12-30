@@ -28,7 +28,7 @@ const showScene = ref(false);
 
 .cancelled-region {
   position: fixed;
-  top: 120px;
+  top: calc(var(--nav-height) + 16px);
   left: 20px;
   right: 20px;
   /* Above the nav bar (9999) and the consent bar (10000). */

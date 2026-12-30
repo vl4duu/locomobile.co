@@ -9,7 +9,7 @@
                                              -1.1 -1.1 -1.1 3.3 0"/>
       </filter>
     </svg>
-    <div class="catalog-content">
+    <div id="shop" class="catalog-content">
       <h2>Product Catalog</h2>
 
       <div v-if="loading" class="status-message">
@@ -258,6 +258,9 @@ onBeforeUnmount(() => {
 }
 
 .catalog-content {
+  /* With the page's scroll padding, the same 110px as the "Shop" link (router/index.js),
+     for when the browser itself goes to #shop. */
+  scroll-margin-top: 58px;
   position: relative;
   z-index: 1;
   max-width: 1200px;

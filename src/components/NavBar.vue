@@ -1,238 +1,377 @@
-<script>
-import {computed, defineComponent, h} from "vue";
-import { useRouter } from 'vue-router';
-import { API_BASE_URL } from '@/config';
-import { cart } from '@/cart';
-import MarkerNumber from '@/components/MarkerNumber.vue';
-import {NIcon, NMenu, NSplit} from "naive-ui";
-import {
-  LogoYoutube,
-  LogoTwitch,
-} from "@vicons/ionicons5";
-import {Mixcloud} from "@vicons/fa";
-import {AlternateEmailFilled} from "@vicons/material";
-import {Link} from "@vicons/tabler";
-import radioTowerIcon from '../assets/images/radio-tower.png'
-import whiteLogo from "../assets/images/locomobile-title.png";
-import dollarSign from "../assets/images/white-dollar-sign.png";
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { cart } from '@/cart'
+import { getLenis } from '@/lenis'
+import MarkerNumber from '@/components/MarkerNumber.vue'
+import radioTower from '@/assets/images/radio-tower.png'
+import wordmark from '@/assets/images/locomobile-title.png'
+import dollarSign from '@/assets/images/white-dollar-sign.png'
 
-const defaultIconStyle = {height: '100%', width: '100%', paddingBottom: 10, paddingRight: 10}
+// `to` for a page of this site, `href` for an email address or another site.
+const links = [
+  { label: 'Shop', to: '/#shop' },
+  { label: 'About', to: '/about' },
+  { label: 'Music', to: '/music' },
+  { label: 'Contact', href: 'mailto:orders@locomobile.co' },
+]
 
-
-function renderIcon(icon, classname, styling = defaultIconStyle) {
-  return () => h(NIcon, null, {default: () => h(icon, {class: classname, style: styling})});
+function linkProps({ to, href }) {
+  if (to) return { to }
+  return href.startsWith('http') ? { href, target: '_blank', rel: 'noopener' } : { href }
 }
 
-export default defineComponent({
-  components: {MarkerNumber, NMenu, NSplit},
-  setup() {
-    const router = useRouter();
+const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0))
 
-    const cartCount = computed(() => cart.items.reduce((sum, item) => sum + item.quantity, 0));
+// The bar is see-through at the top of the page and solid once content runs under it.
+const scrolled = ref(false)
+const onScroll = () => { scrolled.value = window.scrollY > 10 }
 
-    const handleCheckout = () => {
-      router.push('/cart');
-    };
+// Below 768px the links are in a menu that covers the page under the bar.
+const menuOpen = ref(false)
+const bar = ref(null)
+const nav = ref(null)
+const menuButton = ref(null)
+const desktop = window.matchMedia('(min-width: 768px)')
 
-    const handleLogoClick = () => {
-      router.push('/');
-    };
+function openMenu() {
+  menuOpen.value = true
+  document.documentElement.classList.add('menu-open')
+  getLenis()?.stop()
+}
 
-    const mainMenuOptions = [
-      {
-        icon: () => h("img", {
-          src: radioTowerIcon,
-          alt: "Custom Icon",
-          class: 'radio-tower',
-          onClick: handleLogoClick,
-          style: { cursor: 'pointer' }
-        }),
-        label: () => h(
-            "img",
-            {
-              src: whiteLogo,
-              alt: "Custom Icon",
-              class: 'locomobile-title',
-              onClick: handleLogoClick,
-              style: { cursor: 'pointer' }
-            },
-            "Locomobile"
-        ),
-        type: 'text'
-      }
-    ];
+function closeMenu() {
+  if (!menuOpen.value) return
+  // The links are about to be hidden, so focus can't stay on them.
+  if (nav.value.contains(document.activeElement)) menuButton.value.focus({ preventScroll: true })
+  menuOpen.value = false
+  document.documentElement.classList.remove('menu-open')
+  getLenis()?.start()
+}
 
-    const linksMenuOptions = [
-      {
-        label: "",
-        key: "donate",
-        icon: () => h("img", {
-          src: dollarSign,
-          alt: `Cart, ${cartCount.value} ${cartCount.value === 1 ? 'item' : 'items'}`,
-          class: 'dollar-sign',
-          onClick: handleCheckout,
-          style: { cursor: 'pointer' }
-        }),
-        type: 'text'
-      }
-    ];
+function onPointerDown({ target }) {
+  if (!nav.value.contains(target) && !menuButton.value.contains(target)) closeMenu()
+}
 
-    return {
-      mainMenuOptions,
-      linksMenuOptions,
-      cartCount,
-      handleCheckout
-    };
-  }
-});
+// Tabbing out of the bar would move focus to something behind the menu.
+function onFocusIn({ target }) {
+  if (!bar.value.contains(target)) closeMenu()
+}
 
+function onKeydown({ key }) {
+  if (key === 'Escape') closeMenu()
+}
+
+// Before the router scrolls, which Lenis ignores while it's stopped. Covers the back button.
+const stopGuard = useRouter().beforeEach(() => closeMenu())
+
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('pointerdown', onPointerDown)
+  document.addEventListener('focusin', onFocusIn)
+  document.addEventListener('keydown', onKeydown)
+  desktop.addEventListener('change', closeMenu)
+})
+
+onBeforeUnmount(() => {
+  closeMenu()
+  stopGuard()
+  window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('pointerdown', onPointerDown)
+  document.removeEventListener('focusin', onFocusIn)
+  document.removeEventListener('keydown', onKeydown)
+  desktop.removeEventListener('change', closeMenu)
+})
 </script>
 
 <template>
-  <div class="navbar-container">
-    <div class="navbar-left">
-      <n-menu
-          v-model:value="activeKey"
-          mode="horizontal"
-          :options="mainMenuOptions"
-          responsive
-          key="menu"
-      />
-    </div>
-    <div class="navbar-right">
-      <n-menu
-          v-model:value="activeKey"
-          mode="horizontal"
-          :options="linksMenuOptions"
-          responsive
-          key="menu-right"
-      />
-      <!-- Hidden from screen readers because the logo's alt text already says the count. -->
-      <span v-if="cartCount" class="cart-count" aria-hidden="true" @click="handleCheckout">
+  <header ref="bar" class="navbar" :class="{ solid: scrolled || menuOpen, open: menuOpen }">
+    <router-link to="/" class="logo" aria-label="Locomobile, home">
+      <img :src="radioTower" alt="" class="tower" draggable="false"/>
+      <img :src="wordmark" alt="" class="wordmark" draggable="false"/>
+    </router-link>
+
+    <button
+        ref="menuButton"
+        type="button"
+        class="menu-button"
+        aria-controls="main-menu"
+        :aria-expanded="menuOpen"
+        @click="menuOpen ? closeMenu() : openMenu()"
+    >
+      {{ menuOpen ? 'Close' : 'Menu' }}<span class="plus"></span>
+    </button>
+
+    <!-- Closes on capture, so the page can scroll again before the router reacts to the click. -->
+    <nav
+        id="main-menu"
+        ref="nav"
+        aria-label="Main"
+        data-lenis-prevent
+        @click.capture="$event.target.closest('a') && closeMenu()"
+    >
+      <component
+          :is="link.to ? RouterLink : 'a'"
+          v-for="(link, i) in links"
+          :key="link.label"
+          v-bind="linkProps(link)"
+          class="link"
+          :style="{ '--row': i }"
+      >
+        <span class="window">
+          <span class="roll">
+            <span class="label">{{ link.label }}</span>
+            <span class="pixel-copy" aria-hidden="true">{{ link.label }}</span>
+          </span>
+        </span>
+      </component>
+    </nav>
+
+    <router-link to="/cart" class="cart" :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`">
+      <img :src="dollarSign" alt="" class="dollar-sign" draggable="false"/>
+      <span v-if="cartCount" class="cart-count">
         <MarkerNumber :text="cartCount > 99 ? '99+' : String(cartCount)"/>
       </span>
-    </div>
-  </div>
+    </router-link>
+  </header>
 </template>
 
+<style>
+/* Keeps the page still behind the open menu. The gutter keeps it from shifting sideways. */
+html.menu-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+</style>
 
-<style src="../assets/styles/Navbar/stylesheet.css"></style>
-<style scoped src="../assets/styles/Navbar/scopedStylesheet.css"></style>
 <style scoped>
-.navbar-container {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('@/assets/fonts/PixelifySans-Regular-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.navbar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
+  right: 0;
   z-index: 9999;
-  height: 180px;
-  padding: 25px 20px 0;
-  
-  /* Use a combination of a gradient and a noise texture for a "static" effect */
-  background: 
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.22'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"),
-    linear-gradient(
-      to bottom, 
-      rgba(24, 24, 24, 1) 0%, 
-      rgba(24, 24, 24, 0.98) 6%, 
-      rgba(24, 24, 24, 0.89) 12%, 
-      rgba(24, 24, 24, 0.819) 18%, 
-      rgba(24, 24, 24, 0.73) 24%, 
-      rgba(24, 24, 24, 0.628) 30%, 
-      rgba(24, 24, 24, 0.518) 36%, 
-      rgba(24, 24, 24, 0.407) 42%, 
-      rgba(24, 24, 24, 0.3) 48%, 
-      rgba(24, 24, 24, 0.203) 54%, 
-      rgba(24, 24, 24, 0.122) 60%, 
-      rgba(24, 24, 24, 0.061) 67%, 
-      rgba(24, 24, 24, 0.022) 74%, 
-      rgba(24, 24, 24, 0.005) 82%, 
-      rgba(24, 24, 24, 0.001) 90%, 
-      rgba(24, 24, 24, 0) 100%
-    );
-  
-  /* Make the static effect visible but blended */
-  background-blend-mode: soft-light;
-  animation: static-move 0.2s infinite;
-  opacity: 1;
-
-  backdrop-filter: blur(10px);
-  
-  /* Mask gradient for smooth transition of the blur and background */
-  -webkit-mask-image: linear-gradient(
-    to bottom, 
-    black 0%, 
-    rgba(0, 0, 0, 1) 35%, 
-    rgba(0, 0, 0, 0.966) 40.7%, 
-    rgba(0, 0, 0, 0.884) 46.1%, 
-    rgba(0, 0, 0, 0.771) 51.1%, 
-    rgba(0, 0, 0, 0.641) 55.9%, 
-    rgba(0, 0, 0, 0.508) 60.5%, 
-    rgba(0, 0, 0, 0.381) 64.9%, 
-    rgba(0, 0, 0, 0.269) 69.2%, 
-    rgba(0, 0, 0, 0.176) 73.4%, 
-    rgba(0, 0, 0, 0.106) 77.6%, 
-    rgba(0, 0, 0, 0.057) 81.9%, 
-    rgba(0, 0, 0, 0.026) 86.2%, 
-    rgba(0, 0, 0, 0.009) 90.6%, 
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: linear-gradient(
-    to bottom, 
-    black 0%, 
-    rgba(0, 0, 0, 1) 35%, 
-    rgba(0, 0, 0, 0.966) 40.7%, 
-    rgba(0, 0, 0, 0.884) 46.1%, 
-    rgba(0, 0, 0, 0.771) 51.1%, 
-    rgba(0, 0, 0, 0.641) 55.9%, 
-    rgba(0, 0, 0, 0.508) 60.5%, 
-    rgba(0, 0, 0, 0.381) 64.9%, 
-    rgba(0, 0, 0, 0.269) 69.2%, 
-    rgba(0, 0, 0, 0.176) 73.4%, 
-    rgba(0, 0, 0, 0.106) 77.6%, 
-    rgba(0, 0, 0, 0.057) 81.9%, 
-    rgba(0, 0, 0, 0.026) 86.2%, 
-    rgba(0, 0, 0, 0.009) 90.6%, 
-    rgba(0, 0, 0, 0) 100%
-  );
+  display: grid;
+  /* Equal sides keep the links in the middle of the page. */
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--nav-height);
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  color: white;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  user-select: none;
 }
 
-.navbar-left {
-  flex: 1;
+.navbar.solid {
+  background: var(--color-background);
 }
 
-.navbar-right {
-  position: relative;
+/* Above the cookie bar and the cancelled-payment message, which would cover the links. */
+.navbar.open {
+  z-index: 10002;
 }
 
-/* Raised at the top right of the dollar sign, like an exponent. Out of the flow,
-   so the logo stays put when the number appears. The tap area overlaps the logo,
-   which opens the cart too. */
-.cart-count {
-  position: absolute;
-  z-index: 1; /* above the transparent edge of the logo image */
-  top: 0;
-  left: 26px;
-  width: 44px;
+.navbar a,
+.menu-button {
   height: 44px;
-  padding: 13.7px 0 0 20px;
+  background: none;
+  color: white;
+  transition: none;
+}
+
+.navbar a:focus-visible,
+.menu-button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.navbar .logo {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+  padding: 0 8px;
+}
+
+/* The pictures have wide transparent sides, which `cover` cuts off. */
+.tower {
+  width: 26px;
+  height: 48px;
+  object-fit: cover;
+}
+
+.wordmark {
+  height: 26px;
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border: none;
+  font: inherit;
   cursor: pointer;
 }
 
-@keyframes static-move {
-  0% { background-position: 0 0, 0 0; }
-  10% { background-position: 10px 10px, 0 0; }
-  20% { background-position: -10px 5px, 0 0; }
-  30% { background-position: 15px -10px, 0 0; }
-  40% { background-position: -5px 15px, 0 0; }
-  50% { background-position: 10px -5px, 0 0; }
-  60% { background-position: -15px 10px, 0 0; }
-  70% { background-position: 5px -15px, 0 0; }
-  80% { background-position: -10px -10px, 0 0; }
-  90% { background-position: 15px 5px, 0 0; }
-  100% { background-position: 0 0, 0 0; }
+.plus {
+  width: 8px;
+  height: 8px;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,
+    linear-gradient(currentColor 0 0) center / 1px 100% no-repeat;
+}
+
+.open .plus {
+  transform: rotate(45deg);
+}
+
+nav {
+  display: flex;
+}
+
+.navbar .link {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+/* One line high. The roll is two lines: the label, and a copy of it in the pixel font. */
+.window {
+  height: 18px;
+  overflow: hidden;
+}
+
+.roll,
+.label,
+.pixel-copy {
+  display: block;
+}
+
+.pixel-copy {
+  font-family: 'Pixelify Sans', monospace;
+}
+
+.navbar .cart {
+  justify-self: end;
+  position: relative;
+  width: 48px;
+  margin-right: 4px;
+}
+
+.dollar-sign {
+  position: absolute;
+  top: -5px;
+  left: 10px;
+  width: 18px;
+  height: 54px;
+  object-fit: cover;
+}
+
+/* Raised at the top right of the dollar sign, like an exponent. */
+.cart-count {
+  position: absolute;
+  top: 1px;
+  left: 27px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plus {
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .roll {
+    transition: transform 0.25s ease-out;
+  }
+
+  .link:focus-visible .roll {
+    transform: translateY(-50%);
+    transition-duration: 0.35s;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .link:hover .roll {
+    transform: translateY(-50%);
+    transition-duration: 0.35s;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .navbar {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .menu-button {
+    display: flex;
+  }
+
+  nav {
+    position: fixed;
+    top: var(--nav-height);
+    left: 0;
+    right: 0;
+    height: calc(100svh - var(--nav-height));
+    /* Not display: none, so the pixel font is loaded before the menu opens. */
+    visibility: hidden;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    background: var(--color-background);
+    border: solid rgba(255, 255, 255, 0.2);
+    border-width: 1px 0;
+  }
+
+  .open nav {
+    visibility: visible;
+  }
+
+  .navbar .link {
+    flex-shrink: 0;
+    height: 61px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    font-family: 'Pixelify Sans', monospace;
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .window {
+    height: auto;
+  }
+
+  .navbar .roll {
+    transform: none;
+  }
+
+  .pixel-copy {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  .open .link {
+    animation: row-in 0.3s ease-out calc(var(--row) * 40ms) backwards;
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
 }
 </style>
