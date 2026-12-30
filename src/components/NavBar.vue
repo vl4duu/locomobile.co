@@ -292,7 +292,7 @@ html.menu-open {
   justify-content: space-between;
   /* Room for "Close", the wider word, so nothing moves when the menu opens. */
   width: calc(2.56em + 29px);
-  margin-bottom: 5px; /* as .link */
+  margin-bottom: 2px; /* 3px lower than .link, which is level with the wordmark. */
   padding: 0 5px;
   border: none;
   font: inherit;
