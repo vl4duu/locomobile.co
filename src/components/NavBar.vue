@@ -176,9 +176,8 @@ html.menu-open {
   width: 100%;
   height: 180px;
   pointer-events: none;
-  --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.22'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
   background:
-    var(--noise),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 250 250' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.22'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"),
     linear-gradient(
       to bottom,
       rgba(24, 24, 24, 1) 0%,
@@ -238,18 +237,7 @@ html.menu-open {
   );
 }
 
-/* Behind the open menu the same static covers the screen, on a solid base. */
-.navbar.open::before {
-  position: fixed;
-  height: 100%;
-  background:
-    var(--noise) 0 0 / 180px 180px,
-    linear-gradient(rgba(24, 24, 24, 0.6) 0 0);
-  backdrop-filter: none;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
+/* Behind the open menu: a solid screen under the static, so the page doesn't show through. */
 .navbar.open::after {
   content: '';
   position: fixed;
@@ -295,23 +283,26 @@ html.menu-open {
 
 .wordmark {
   height: 30px;
-  margin-top: 29.5px;
+  margin-top: 29px;
 }
 
 .menu-button {
   display: none;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  /* Room for "Close", the wider word, so nothing moves when the menu opens. */
+  width: calc(2.56em + 29px);
   margin-bottom: 5px; /* as .link */
-  padding: 0 8px;
+  padding: 0 5px;
   border: none;
   font: inherit;
+  font-size: 16px;
   cursor: pointer;
 }
 
 .plus {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   background:
     linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,
     linear-gradient(currentColor 0 0) center / 1px 100% no-repeat;
@@ -348,7 +339,7 @@ nav {
 .navbar .cart {
   justify-self: end;
   position: relative;
-  width: 48px;
+  width: 44px;
   height: 70px;
   margin-right: 29px;
 }
@@ -356,7 +347,7 @@ nav {
 .dollar-sign {
   position: absolute;
   top: 0;
-  left: 10px;
+  left: 6px;
   width: 24px;
   height: 70px;
   object-fit: cover;
@@ -366,7 +357,7 @@ nav {
 .cart-count {
   position: absolute;
   top: 8.7px;
-  left: 31px;
+  left: 27px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -415,11 +406,11 @@ nav {
     bottom: 0;
     flex-direction: column;
     gap: 4px;
-    padding: 16px;
+    padding: 17px 16px 16px;
     overflow: hidden auto;
+    scroll-padding: 8px; /* Room for a link's focus outline. */
     overscroll-behavior: contain;
-    border: solid rgba(255, 255, 255, 0.2);
-    border-width: 1px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   }
 
   .open nav {
@@ -448,7 +439,14 @@ nav {
 /* Just enough room between the logo and the cart. */
 @media (max-width: 374.98px) {
   .menu-button {
-    padding: 0 2px;
+    width: calc(2.56em + 17px);
+    padding: 0 1px;
+    font-size: 14px;
+  }
+
+  .plus {
+    width: 9px;
+    height: 9px;
   }
 }
 
