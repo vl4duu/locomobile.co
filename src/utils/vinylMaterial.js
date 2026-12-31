@@ -68,10 +68,10 @@ highp float vinylStreak(highp vec3 toLamp, highp vec3 v, highp vec3 n, highp vec
   highp float r = dot(h, radial) / facing;
   // Turned squarely to the reflection, the whole record would flash grey. A narrower, dimmer streak keeps
   // it black.
-  highp float turned = clamp(length(vec2(a, r)) * 2.0, 0.25, 1.0);
+  highp float turned = clamp(length(vec2(a, r)) * 1.2, 0.15, 1.0);
   a /= narrow * turned;
   r /= wide;
-  return exp(-a * a - r * r) * mix(0.3, 1.0, turned) * smoothstep(0.0, 0.35, dot(n, toLamp));
+  return exp(-a * a - r * r) * turned * smoothstep(0.0, 0.35, dot(n, toLamp));
 }
 `;
 
@@ -84,8 +84,10 @@ const FRAGMENT_MAIN = /* glsl */ `
   highp vec3 v = normalize(vDiscToCamera);
   highp vec3 n = normalize(vNormal);
   n *= dot(n, v) < 0.0 ? -1.0 : 1.0;
-  highp vec3 radial = normalize(vDiscRadial);
-  highp vec3 around = normalize(cross(n, radial));
+  highp vec3 radial = vDiscRadial / max(length(vDiscRadial), 1e-4);
+  // On the walls of the rim and the centre hole, n points along the radius and the cross product is zero.
+  highp vec3 around = cross(n, radial);
+  around /= max(length(around), 1e-3);
 
   highp float grooved = smoothstep(GROOVES_START - 0.1, GROOVES_START + 0.1, radius)
       * (1.0 - smoothstep(GROOVES_END - 0.05, GROOVES_END + 0.05, radius));
@@ -95,16 +97,19 @@ const FRAGMENT_MAIN = /* glsl */ `
   highp float beads = vinylLine(radius, pixel, LABEL_EDGE + 0.12, 0.06) + vinylLine(radius, pixel, 10.05, 0.09);
 
   highp float shine = grooved * (1.0 + 0.75 * rings) * (1.0 - 0.8 * min(gaps, 1.0))
-      + (1.0 - grooved) * 0.22 + 1.6 * beads;
-  highp float narrow = 0.2 + 0.05 * rings * grooved;
+      + (1.0 - grooved) * 0.22 + 0.8 * beads;
+  highp float narrow = 0.26 + 0.05 * rings * grooved;
 
   // The scene's lamp, above the record, then two soft ones that only the vinyl sees.
-  highp vec3 lampDirection = normalize(pointLights[0].position + vDiscToCamera);
-  highp float light = 0.5 * vinylStreak(lampDirection, v, n, radial, around, narrow, 0.75);
-  light += 0.16 * vinylStreak(normalize(vec3(-0.85, 0.35, 0.55)), v, n, radial, around, narrow, 0.7);
-  light += 0.06 * vinylStreak(normalize(vec3(0.8, -0.3, 0.6)), v, n, radial, around, narrow, 0.7);
+  highp float light = 0.0;
+  #if NUM_POINT_LIGHTS > 0
+    highp vec3 lampDirection = normalize(pointLights[0].position + vDiscToCamera);
+    light += 0.15 * vinylStreak(lampDirection, v, n, radial, around, narrow, 0.75);
+  #endif
+  light += 0.05 * vinylStreak(normalize(vec3(-0.85, 0.35, 0.55)), v, n, radial, around, narrow, 0.7);
+  light += 0.02 * vinylStreak(normalize(vec3(0.8, -0.3, 0.6)), v, n, radial, around, narrow, 0.7);
   // The room, reflected more strongly at a glancing angle.
-  light += 0.006 + 0.03 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+  light += 0.008 + 0.03 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
 
   outgoingLight = max(outgoingLight, diffuseColor.rgb * 0.09);
   outgoingLight = mix(outgoingLight, vec3(1.0, 0.98, 0.95) * light * max(shine, 0.0), vinyl);
