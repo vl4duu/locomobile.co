@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import {debugFlags} from "@/utils/debugFlags";
+import {makeVinyl} from "@/utils/vinylMaterial";
+import {smoothBackdrop} from "@/utils/backdropCurve";
 
 // Blocks intro: side of the squares in each step, in CSS px on a 1440x900 screen.
 const BLOCK_SIZES = [28, 14, 7];
@@ -263,6 +265,7 @@ export default {
           if (child.isMesh && child.material) {
             const materials = Array.isArray(child.material) ? child.material : [child.material];
             materials.forEach((mat) => {
+              makeVinyl(mat);
               // Apply to all texture maps
               ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach((mapName) => {
                 if (mat[mapName]) {
@@ -282,6 +285,7 @@ export default {
     setupBackDrop: function () {
       const backDrop = this.model.getObjectByName('back_drop');
       if (backDrop) {
+        smoothBackdrop(backDrop);
         backDrop.receiveShadow = true;
         // Not a caster on purpose: it never shadows anything visible, but as a caster
         // it was drawn into several point-light cube faces every frame.
