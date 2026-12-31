@@ -7,8 +7,8 @@ import { LOADING_SCREEN } from '../loading-screen.js';
 const COOKIE = '__Host-shop-access';
 const COOKIE_SECONDS = 90 * 24 * 60 * 60;
 
-// Emails already sent load the radio tower. The other one is the tab icon.
-const PUBLIC_FILES = ['/email/radio-tower.png', '/vinyl-icon.png'];
+// Emails already sent load the first two. The last one is the tab icon.
+const PUBLIC_FILES = ['/email/wordmark.png', '/email/radio-tower.png', '/vinyl-icon.png'];
 
 const NO_STORE = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
 

@@ -42,11 +42,12 @@ test('production hides every page', async () => {
 
 test('production hides every file, with a 404', async () => {
   const files = ['/index.html', '/assets/index-abc.js', '/models/disc.glb', '/favicon.ico', '/robots.txt',
-    '/email/wordmark.png', '/email/radio-tower.png/x.js', '/EMAIL/radio-tower.png'];
+    '/email/other.png', '/email/radio-tower.png/x.js', '/EMAIL/radio-tower.png'];
   for (const path of files) await assertHidden(await visit(path), 404);
 });
 
-test('the email picture and the tab icon stay public', async () => {
+test('the email pictures and the tab icon stay public', async () => {
+  assert.equal(await visit('/email/wordmark.png'), undefined);
   assert.equal(await visit('/email/radio-tower.png'), undefined);
   assert.equal(await visit('/vinyl-icon.png'), undefined);
 });
