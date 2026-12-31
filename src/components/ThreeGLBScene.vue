@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import {debugFlags} from "@/utils/debugFlags";
+import {makeVinyl} from "@/utils/vinylMaterial";
 
 // Blocks intro: side of the squares in each step, in CSS px on a 1440x900 screen.
 const BLOCK_SIZES = [28, 14, 7];
@@ -263,6 +264,7 @@ export default {
           if (child.isMesh && child.material) {
             const materials = Array.isArray(child.material) ? child.material : [child.material];
             materials.forEach((mat) => {
+              makeVinyl(mat);
               // Apply to all texture maps
               ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach((mapName) => {
                 if (mat[mapName]) {
