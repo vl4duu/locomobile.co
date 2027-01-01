@@ -41,7 +41,7 @@ test('production hides every page', async () => {
 });
 
 test('production hides every file, with a 404', async () => {
-  const files = ['/index.html', '/assets/index-abc.js', '/models/disc.glb', '/favicon.ico', '/robots.txt',
+  const files = ['/index.html', '/assets/index-abc.js', '/models/disc.glb', '/favicon.ico', '/robots.txt', '/sitemap.xml',
     '/email/other.png', '/email/radio-tower.png/x.js', '/EMAIL/radio-tower.png'];
   for (const path of files) await assertHidden(await visit(path), 404);
 });
