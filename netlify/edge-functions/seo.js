@@ -19,6 +19,8 @@ const MINUTE = 60;
 const WEEK = 7 * 24 * 60 * 60;
 
 export default async (request, context) => {
+  // Not in the config below: Netlify refuses HEAD in its `method` setting.
+  if (!['GET', 'HEAD'].includes(request.method)) return;
   const url = new URL(request.url);
   if (url.pathname === '/sitemap.xml') return sitemapResponse(request, context);
 
@@ -191,6 +193,5 @@ const HIDE_TEXT = `
 export const config = {
   path: '/*',
   excludedPath: ['/assets/*', '/models/*', '/email/*', '/country', '/.netlify/*', '/*.png', '/*.ico'],
-  method: ['GET', 'HEAD'],
   onError: 'bypass',
 };

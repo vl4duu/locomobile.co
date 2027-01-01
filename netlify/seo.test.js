@@ -243,6 +243,10 @@ test('files go through untouched, and HEAD has the right status without a body',
   }
 });
 
+test('other methods are left alone', async () => {
+  assert.equal(await seo(new Request('https://copy.example/', { method: 'POST' }), {}), undefined);
+});
+
 test('descriptions become plain text of a sensible length', () => {
   assert.deepEqual(paragraphs('<p>a&nbsp;b &#39;c&#x27; &rsquo; &bogus;</p><ul><li>d</li></ul>'), ["a b 'c' ’ &bogus;", 'd']);
   const short = shorten('word, '.repeat(50));
