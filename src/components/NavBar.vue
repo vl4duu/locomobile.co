@@ -11,7 +11,6 @@ import dollarSign from '@/assets/images/white-dollar-sign.png'
 // `to` for a page of this site, `href` for an email address or another site.
 const links = [
   { label: 'Shop', to: '/#shop' },
-  { label: 'About', to: '/about' },
   { label: 'Music', to: '/music' },
   { label: 'Contact', href: 'mailto:orders@locomobile.co' },
 ]

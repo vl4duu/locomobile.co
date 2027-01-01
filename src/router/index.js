@@ -21,7 +21,6 @@ const routes = [
   { path: '/cart', name: 'cart', component: PayList },
   { path: '/order-confirmation', name: 'order-confirmation', component: OrderConfirmationView },
   { path: '/cookies', name: 'cookies', component: CookiesView },
-  { path: '/about', name: 'about', component: ComingSoonView, props: { title: 'About' } },
   { path: '/music', name: 'music', component: ComingSoonView, props: { title: 'Music' } },
   { path: '/:pathMatch(.*)*', component: HomeView },
 ]
