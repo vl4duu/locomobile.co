@@ -26,11 +26,21 @@
               <span class="item-name">{{ item.description }}</span>
               <span class="item-qty">Qty {{ item.quantity }}</span>
             </div>
-            <span class="item-price">{{ formatPrice(item.amount_total, item.currency, purchase.decimals) }}</span>
+            <span class="item-price">{{ formatPrice(discount ? item.amount_subtotal : item.amount_total, item.currency, purchase.decimals) }}</span>
           </div>
         </div>
 
         <div class="order-footer">
+          <template v-if="discount">
+            <div class="total-part">
+              <span>SUBTOTAL</span>
+              <span>{{ formatPrice(subtotal, purchase.currency, purchase.decimals) }}</span>
+            </div>
+            <div class="total-part">
+              <span>DISCOUNT</span>
+              <span>−{{ formatPrice(discount, purchase.currency, purchase.decimals) }}</span>
+            </div>
+          </template>
           <div class="total">
             <span>TOTAL</span>
             <span>{{ formatPrice(purchase.amount_total, purchase.currency, purchase.decimals) }}</span>
@@ -43,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { clearCartForOrder } from '@/cart';
 import { API_BASE_URL } from '@/config';
@@ -55,6 +65,13 @@ const route = useRoute();
 const loading = ref(true);
 const error = ref(false);
 const purchase = ref(null);
+
+const sum = (key) => purchase.value.line_items.reduce((total, item) => total + item[key], 0);
+// Orders from before discount codes have no amount_subtotal: null here.
+const subtotal = computed(() =>
+  purchase.value?.line_items?.every((item) => item.amount_subtotal != null) ? sum('amount_subtotal') : null,
+);
+const discount = computed(() => (subtotal.value === null ? 0 : subtotal.value - sum('amount_total')));
 
 onMounted(async () => {
   const sessionId = route.query.session_id;
@@ -207,6 +224,14 @@ h1 {
 .order-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.2);
   padding-top: 30px;
+}
+
+.total-part {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
 }
 
 .total {

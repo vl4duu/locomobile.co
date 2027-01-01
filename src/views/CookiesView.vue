@@ -8,8 +8,8 @@ const groups = [
     entries: [
       {
         name: 'Shopping cart',
-        where: 'Local storage: "cart"',
-        purpose: 'Keeps the products, quantities and prices in your cart, so they are still there when you return.',
+        where: 'Local storage: "cart" and "discount"',
+        purpose: 'Keeps the products, quantities and prices in your cart, and your discount code if you enter one, so they are still there when you return.',
         kept: 'Until your order is confirmed, you remove the items or you clear your browser data.',
       },
       {
@@ -41,7 +41,7 @@ const groups = [
       {
         name: 'Render',
         where: "Our shop's server",
-        purpose: "Hosts the server that provides products and prices, starts checkout and displays your order confirmation. It receives your country to choose the currency. It does not set cookies.",
+        purpose: "Hosts the server that provides products and prices, checks discount codes, starts checkout and displays your order confirmation. It receives your country to choose the currency. It does not set cookies.",
         kept: 'Set by Render.',
         link: { text: 'Render privacy policy', href: 'https://render.com/privacy' },
       },
@@ -73,7 +73,7 @@ const groups = [
     <div class="container">
       <h1>Cookie Notice</h1>
       <!-- Change this date whenever the content of this page changes. -->
-      <p>Last updated: 27 December 2026</p>
+      <p>Last updated: 1 January 2027</p>
       <p>
         This notice explains how LocoMobile uses cookies and similar technologies, why we use them, and the
         choices available to you.

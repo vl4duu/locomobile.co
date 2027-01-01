@@ -4,6 +4,7 @@ import { fetchPriced, storefront } from '@/storefront'
 
 const STORAGE_KEY = 'cart'
 const CHECKOUT_KEY = 'checkout'
+const DISCOUNT_KEY = 'discount'
 const hasWindow = typeof window !== 'undefined'
 
 // Item shape: { productId, variantId, quantity, name, image, price, currency, decimals }
@@ -39,6 +40,14 @@ function readStored() {
     }))
   } catch {
     return []
+  }
+}
+
+function readDiscountCode() {
+  try {
+    return (hasWindow && localStorage.getItem(DISCOUNT_KEY)) || ''
+  } catch {
+    return ''
   }
 }
 
@@ -78,6 +87,8 @@ export const cart = reactive({
   refreshing: 0,
   // Why the total changed and has to be confirmed. The basket page shows it next to the checkout button.
   confirmNotice: '',
+  // The code the buyer entered, or ''. Saved with the cart. See discount.js for what it takes off.
+  discountCode: readDiscountCode(),
 
   addItem(item) {
     const existing = this.items.find((i) => i.variantId === item.variantId)
@@ -237,9 +248,22 @@ if (hasWindow) {
     { deep: true },
   )
 
+  watch(
+    () => cart.discountCode,
+    (code) => {
+      try {
+        if (code) localStorage.setItem(DISCOUNT_KEY, code)
+        else localStorage.removeItem(DISCOUNT_KEY)
+      } catch {
+        // Storage unavailable: the code lasts until the page is closed.
+      }
+    },
+  )
+
   // Cross-tab sync. The spec fires `storage` only in *other* tabs; compare
   // defensively anyway.
   window.addEventListener('storage', (e) => {
+    if (e.key === DISCOUNT_KEY) cart.discountCode = e.newValue || ''
     if (e.key !== STORAGE_KEY) return
     // Items this tab already has keep its own price and availability.
     cart.items = readStored().map((item) => {
@@ -250,11 +274,13 @@ if (hasWindow) {
     if (cart.total === null) revalidateCart()
   })
 
-  // The message is about this cart's total, so it goes when the cart is emptied.
+  // The message and the code are about this cart, so they go when it's emptied.
   watch(
     () => cart.items.length,
     (length) => {
-      if (!length) cart.confirmNotice = ''
+      if (length) return
+      cart.confirmNotice = ''
+      cart.discountCode = ''
     },
   )
 
@@ -275,6 +301,7 @@ if (hasWindow) {
   window.addEventListener('pageshow', (e) => {
     if (!e.persisted) return
     cart.items = readStored()
+    cart.discountCode = readDiscountCode()
     revalidateCart()
   })
 }
