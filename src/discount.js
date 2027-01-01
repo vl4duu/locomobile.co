@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/config'
 import { cart, revalidateCart } from '@/cart'
 import { fallBackToDollars, storefront } from '@/storefront'
 
+// For one check, including a refresh of the prices. CHECKOUT waits for it.
 const CHECK_TIMEOUT_MS = 20000
 
 const REFUSALS = {
@@ -43,18 +44,21 @@ export function useDiscount() {
     if (asked === null) return
 
     checking.value = true
+    const signal = AbortSignal.timeout(CHECK_TIMEOUT_MS)
     const outdated = () => request !== latest || asked !== order.value || code !== cart.discountCode
     try {
       const response = await fetch(`${API_BASE_URL}/api/discount`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, items: discountItems(), currency: storefront.currency }),
-        signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+        signal,
       })
       const data = await response.json()
       if (outdated()) return
       if (response.ok && data.subtotal === cart.total) {
         applied.value = data
+        unchecked.value = false
+        message.value = ''
         return
       }
       if (refuse(data.code)) return
@@ -63,7 +67,13 @@ export function useDiscount() {
         return
       }
       // Prices or stock changed. The refresh changes the order, and then it's checked again.
-      if (response.ok || data.unavailable) await revalidateCart()
+      if (response.ok || data.unavailable) {
+        signal.throwIfAborted()
+        const timeout = new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        })
+        await Promise.race([revalidateCart(), timeout])
+      }
       if (!outdated()) fail()
     } catch {
       if (!outdated()) fail()

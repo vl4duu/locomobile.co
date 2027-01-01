@@ -45,12 +45,12 @@
             </div>
 
             <div v-if="!item._unavailable" class="qty-controls">
-              <button @click="cart.decrementQuantity(item.variantId)" class="qty-btn" aria-label="Decrease">−</button>
+              <button @click="!loading && cart.decrementQuantity(item.variantId)" :aria-disabled="loading" class="qty-btn" aria-label="Decrease">−</button>
               <span class="qty-value">{{ item.quantity }}</span>
-              <button @click="cart.incrementQuantity(item.variantId)" class="qty-btn" aria-label="Increase">+</button>
+              <button @click="!loading && cart.incrementQuantity(item.variantId)" :aria-disabled="loading" class="qty-btn" aria-label="Increase">+</button>
             </div>
 
-            <button @click="cart.removeItem(item.variantId)" class="remove-btn">REMOVE</button>
+            <button @click="!loading && cart.removeItem(item.variantId)" :aria-disabled="loading" class="remove-btn">REMOVE</button>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
               <input
                 id="discount-code"
                 v-model="codeInput"
-                :readonly="!!cart.discountCode"
+                :readonly="loading || !!cart.discountCode"
                 maxlength="100"
                 autocomplete="off"
                 autocapitalize="characters"
@@ -72,7 +72,7 @@
               <button
                 type="button"
                 class="discount-btn"
-                :aria-disabled="discount.checking"
+                :aria-disabled="loading || discount.checking"
                 @click="cart.discountCode ? removeCode() : submitCode()"
               >
                 {{ discount.checking ? 'CHECKING...' : cart.discountCode ? 'REMOVE' : 'APPLY' }}
@@ -86,7 +86,7 @@
                 New total {{ money(discount.applied.total) }}.
               </span>
             </p>
-            <button v-if="discount.unchecked" type="button" class="retry-btn" @click="retryCode">TRY AGAIN</button>
+            <button v-if="discount.unchecked" type="button" :aria-disabled="loading" class="retry-btn" @click="retryCode">TRY AGAIN</button>
           </form>
 
           <template v-if="discount.applied">
@@ -112,7 +112,7 @@
             <button @click="revalidateCart" class="retry-btn">TRY AGAIN</button>
           </p>
           <p v-if="deliveryNotice" class="notice confirm-notice" role="alert">{{ deliveryNotice }}</p>
-          <button @click="handleCheckout" :disabled="checkoutDisabled" class="checkout-btn">
+          <button @click="handleCheckout" :aria-disabled="checkoutDisabled" class="checkout-btn">
             {{ loading ? 'PROCESSING...' : 'CHECKOUT' }}
           </button>
         </div>
@@ -122,7 +122,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, watch } from 'vue';
+import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { cart, hasPrice, rememberCheckout, revalidateCart } from '@/cart';
 import { useDiscount } from '@/discount';
@@ -134,7 +134,25 @@ import { fallBackToDollars, storefront } from '@/storefront';
 import CancelledCheckoutNotice from '@/components/CancelledCheckoutNotice.vue';
 import ShippingNotice from '@/components/ShippingNotice.vue';
 
+// Long enough for a server that has to wake up first.
+const CHECKOUT_TIMEOUT_MS = 60000;
+const LEAVING_TIMEOUT_MS = 15000;
+
+// From the click on CHECKOUT until it fails or the payment page opens. The basket and the code can't be
+// changed meanwhile. The controls get aria-disabled, because a disabled one loses the keyboard focus.
 const loading = ref(false);
+let leavingTimer;
+
+function unlock() {
+  clearTimeout(leavingTimer);
+  loading.value = false;
+}
+
+// Going back from the payment page can restore this page as it was, still locked.
+const onPageShow = (event) => { if (event.persisted) unlock(); };
+onMounted(() => window.addEventListener('pageshow', onPageShow));
+onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow));
+
 // Why checkout refused to deliver this cart, naming the items. Out of date once one is removed.
 const deliveryNotice = ref('');
 watch(() => cart.items.length, () => { deliveryNotice.value = ''; });
@@ -153,17 +171,18 @@ watch(() => cart.discountCode, (code) => { if (code || !discount.message) codeIn
 const money = (amount) => formatPrice(amount, discount.applied.currency, discount.applied.decimals);
 
 function submitCode() {
-  if (!cart.discountCode) discount.apply(codeInput.value);
+  if (!loading.value && !cart.discountCode) discount.apply(codeInput.value);
 }
 
 async function removeCode() {
-  if (discount.checking) return;
+  if (loading.value || discount.checking) return;
   discount.remove();
   await nextTick();
   document.getElementById('discount-code')?.focus();
 }
 
 function retryCode() {
+  if (loading.value) return;
   // The button is about to go.
   document.getElementById('discount-code')?.focus();
   discount.retry();
@@ -172,10 +191,19 @@ function retryCode() {
 // Re-check availability/prices whenever the basket is opened.
 onMounted(revalidateCart);
 
+const checkoutItems = () => cart.items.map(item => ({
+  productId: item.productId,
+  variantId: item.variantId,
+  quantity: item.quantity
+}));
+const basketNow = () => JSON.stringify([checkoutItems(), cart.discountCode, storefront.currency]);
+
 const handleCheckout = async () => {
   if (checkoutDisabled.value) return;
 
   loading.value = true;
+  const sent = basketNow();
+  let leaving = false;
   cart.confirmNotice = '';
   deliveryNotice.value = '';
   try {
@@ -185,11 +213,7 @@ const handleCheckout = async () => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        items: cart.items.map(item => ({
-          productId: item.productId,
-          variantId: item.variantId,
-          quantity: item.quantity
-        })),
+        items: checkoutItems(),
         currency: storefront.currency,
         expectedTotal: cart.total,
         ...(discount.applied && {
@@ -197,13 +221,23 @@ const handleCheckout = async () => {
           expectedDiscountedTotal: discount.applied.total,
         }),
       }),
+      signal: AbortSignal.timeout(CHECKOUT_TIMEOUT_MS),
     });
 
     const data = await response.json();
+    // Another tab can still change the basket or the code. This answer isn't about what's shown now.
+    if (sent !== basketNow()) {
+      // A newer message, such as a change of currency, says more.
+      if (cart.items.length && !cart.confirmNotice) cart.confirmNotice = 'Your basket has changed. Please check the total, then check out again.'
+      return;
+    }
     if (discount.refuse(data.code, true)) return;
     if (data.url) {
       rememberCheckout(data.url);
       window.location.href = data.url;
+      // Stays locked while the payment page opens, but not for good if the buyer stops that.
+      leaving = true;
+      leavingTimer = setTimeout(unlock, LEAVING_TIMEOUT_MS);
     } else if (response.status === 400 && data.unavailable) {
       for (const variantId of data.unavailable) {
         const item = cart.items.find((i) => i.variantId === variantId)
@@ -218,7 +252,7 @@ const handleCheckout = async () => {
       cart.confirmNotice = 'Prices have changed. Please check the new total, then check out again.'
       await revalidateCart()
     } else if (response.status === 409 && data.code === 'discount_changed') {
-      // Unless the basket changed meanwhile: then it's being checked again.
+      // Unless the prices changed meanwhile: then it's being checked again.
       if (data.discount.subtotal === cart.total) discount.applied = data.discount;
       cart.confirmNotice = 'Your discount has changed. Please check the new total, then check out again.'
     } else if (data.code === 'code_check_failed') {
@@ -234,7 +268,7 @@ const handleCheckout = async () => {
     console.error('Checkout error:', error);
     alert('Error connecting to the payment server.');
   } finally {
-    loading.value = false;
+    if (!leaving) unlock();
   }
 };
 </script>
@@ -418,7 +452,7 @@ h1 {
   line-height: 1;
 }
 
-.qty-btn:hover {
+.qty-btn:hover:not([aria-disabled='true']) {
   background: white;
   color: black;
 }
@@ -465,7 +499,14 @@ h1 {
   transition: color 0.3s ease;
 }
 
-.remove-btn:hover {
+.qty-btn[aria-disabled='true'],
+.remove-btn[aria-disabled='true'],
+.retry-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.remove-btn:hover:not([aria-disabled='true']) {
   color: #ff4d4d;
 }
 
@@ -593,12 +634,12 @@ h1 {
   transition: all 0.3s ease;
 }
 
-.checkout-btn:disabled {
+.checkout-btn[aria-disabled='true'] {
   opacity: 0.3;
   cursor: not-allowed;
 }
 
-.checkout-btn:hover:not(:disabled) {
+.checkout-btn:hover:not([aria-disabled='true']) {
   background: #e0e0e0;
   letter-spacing: 5px;
 }
