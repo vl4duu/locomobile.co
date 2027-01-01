@@ -76,7 +76,7 @@ export const cart = reactive({
   notices: [],
   // How many revalidations are running.
   refreshing: 0,
-  // Why the total changed and has to be confirmed. The cart page shows it next to the checkout button.
+  // Why the total changed and has to be confirmed. The basket page shows it next to the checkout button.
   confirmNotice: '',
 
   addItem(item) {
@@ -192,7 +192,7 @@ export async function revalidateCart() {
           cart.notices.push(`Price of "${item.name}" updated from ${was} to ${now}.`)
         }
       } catch {
-        // Network hiccup — leave the item as-is; the cart page offers another try
+        // Network hiccup — leave the item as-is; the basket page offers another try
         // if it has no price.
       }
     }),

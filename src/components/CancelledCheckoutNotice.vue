@@ -1,6 +1,6 @@
 <script setup>
 // Stripe sends buyers who cancel a payment to /?canceled=true. The router moves them on to
-// the cart if there's something in it, so this is on the home page and the cart page.
+// the basket if there's something in it, so this is on the home page and the basket page.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cart } from '@/cart'
@@ -28,7 +28,7 @@ onBeforeUnmount(() => clearTimeout(showTimer))
     <div v-if="visible" class="cancelled-notice">
       <p>
         Payment cancelled. You haven't been charged.
-        <template v-if="cart.items.length">Your cart is saved.</template>
+        <template v-if="cart.items.length">Your basket is saved.</template>
       </p>
       <button type="button" aria-label="Dismiss" @click="visible = false">×</button>
     </div>

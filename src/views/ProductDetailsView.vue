@@ -372,7 +372,7 @@ const handleBuy = () => {
     currency: product.value.currency,
     decimals: product.value.decimals,
   });
-  router.push('/cart');
+  router.push('/basket');
 };
 </script>
 

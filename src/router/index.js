@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import HomeView from '@/views/HomeView.vue'
 import ProductDetailsView from '@/views/ProductDetailsView.vue'
-import PayList from '@/views/PayList.vue'
+import BasketView from '@/views/BasketView.vue'
 import OrderConfirmationView from '@/views/OrderConfirmationView.vue'
 import CookiesView from '@/views/CookiesView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
@@ -18,7 +18,9 @@ const routes = [
     component: ProductDetailsView,
     props: true,
   },
-  { path: '/cart', name: 'cart', component: PayList },
+  { path: '/basket', name: 'basket', component: BasketView },
+  // The basket's old address. Keeps the query and hash.
+  { path: '/cart', redirect: '/basket' },
   { path: '/order-confirmation', name: 'order-confirmation', component: OrderConfirmationView },
   { path: '/cookies', name: 'cookies', component: CookiesView },
   { path: '/about', name: 'about', component: ComingSoonView, props: { title: 'About' } },
@@ -31,11 +33,11 @@ const router = createRouter({
   routes,
 })
 
-// Stripe sends buyers who cancel a payment to /?canceled=true. An empty cart page would be
+// Stripe sends buyers who cancel a payment to /?canceled=true. An empty basket would be
 // a dead end, so without items they stay there.
 router.beforeEach((to) => {
   if (to.path === '/' && to.query.canceled === 'true' && cart.items.length) {
-    return { path: '/cart', query: to.query, hash: to.hash }
+    return { path: '/basket', query: to.query, hash: to.hash }
   }
 })
 

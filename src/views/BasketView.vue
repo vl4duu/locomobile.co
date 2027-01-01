@@ -1,20 +1,20 @@
 <template>
-  <div class="pay-list-view">
+  <div class="basket-view">
     <div class="container">
       <header>
         <button @click="router.push('/')" class="back-btn">BACK</button>
-        <h1>PAY LIST</h1>
+        <h1>BASKET</h1>
       </header>
 
       <CancelledCheckoutNotice class="cancelled-region"/>
 
       <div v-if="cart.items.length === 0" class="empty-cart">
-        <p>YOUR LIST IS EMPTY</p>
+        <p>EMPTY</p>
         <button @click="router.push('/')" class="shop-btn">BROWSE CATALOG</button>
       </div>
 
       <div v-else class="cart-content">
-        <ShippingNotice v-if="storefront.noShipping">The products in your cart do not ship to your country.</ShippingNotice>
+        <ShippingNotice v-if="storefront.noShipping">The products in your basket do not ship to your country.</ShippingNotice>
 
         <div v-if="cart.notices.length" class="notices">
           <div v-for="(note, i) in cart.notices" :key="i" class="notice">
@@ -30,6 +30,11 @@
             class="cart-item"
             :class="{ unavailable: item._unavailable }"
           >
+            <!-- The name is beside it, so the picture needs no alt text. The box stays if it can't load. -->
+            <div class="item-image">
+              <img v-if="item.image" :src="item.image" alt="" @error="$event.target.hidden = true"/>
+            </div>
+
             <div class="item-info">
               <span class="item-name">{{ item.name }}</span>
               <span v-if="item._unavailable" class="item-status">NO LONGER AVAILABLE</span>
@@ -96,7 +101,7 @@ const checkoutDisabled = computed(
   () => loading.value || cart.total === null || cart.hasUnavailable,
 );
 
-// Re-check availability/prices whenever the cart page is opened.
+// Re-check availability/prices whenever the basket is opened.
 onMounted(revalidateCart);
 
 const handleCheckout = async () => {
@@ -156,7 +161,7 @@ const handleCheckout = async () => {
 </script>
 
 <style scoped>
-.pay-list-view {
+.basket-view {
   min-height: 100vh;
   padding-top: 200px;
   color: white;
@@ -283,11 +288,31 @@ h1 {
   opacity: 0.8;
 }
 
+.item-image {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.unavailable .item-image {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
 .item-info {
   display: flex;
   flex-direction: column;
   gap: 5px;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .item-status {
@@ -403,8 +428,30 @@ h1 {
 }
 
 @media (max-width: 768px) {
-  .pay-list-view {
+  .basket-view {
     padding-top: 150px;
+  }
+}
+
+/* The quantity and REMOVE go under the name, where there's room for them. */
+@media (max-width: 480px) {
+  .cart-item {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 12px 16px;
+  }
+
+  .item-image {
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  .item-info {
+    grid-column: 2 / -1;
+  }
+
+  .remove-btn {
+    grid-column: 3;
   }
 }
 </style>

@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
       </component>
     </nav>
 
-    <router-link to="/cart" class="cart" :aria-label="`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`">
+    <router-link to="/basket" class="cart" :aria-label="`Basket, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`">
       <img :src="dollarSign" alt="" class="dollar-sign" draggable="false"/>
       <span v-if="cartCount" class="cart-count">
         <MarkerNumber :text="cartCount > 99 ? '99+' : String(cartCount)"/>
