@@ -61,7 +61,13 @@ function fakeCache() {
   const kept = new Map();
   globalThis.caches = {
     open: async () => ({
-      match: async (url) => kept.get(url)?.clone(),
+      match: async (url) => {
+        const response = kept.get(url)?.clone();
+        if (!response) return undefined;
+        const maxAge = Number(response.headers.get('cache-control').match(/max-age=(\d+)/)[1]);
+        const { at } = await response.clone().json();
+        return Date.now() - at < maxAge * 1000 ? response : undefined;
+      },
       put: async (url, response) => void kept.set(url, response),
     }),
   };
@@ -193,15 +199,16 @@ test('a product is only missing when the whole list loads without it', async () 
   }
 });
 
-test('when the API fails or is slow, the home page and sitemap leave the products out', async () => {
+test('when the API fails or is slow, the home page leaves the products out and the sitemap says try later', async () => {
   for (const fail of Object.values(failures).slice(0, 3)) {
     api['/api/products'] = fail;
     const home = await visit('/');
     assert.equal(home.response.status, 200);
     assert.match(home.html, /<h1>Locomobile: music and clothing<\/h1>/);
     const map = await visit('/sitemap.xml');
-    assert.equal(map.response.status, 200);
-    assert.equal(map.html.match(/<loc>/g).length, 1);
+    assert.equal(map.response.status, 503);
+    assert.equal(map.response.headers.get('cache-control'), 'no-store');
+    assert.equal(map.html, '');
   }
   api['/api/products'] = failures['no answer'];
   const start = Date.now();
@@ -214,7 +221,7 @@ test('an old product list is used at once and refreshed afterwards, and a failur
   await visit('/');
   const [key, first] = [...kept][0];
   const old = { ...(await first.json()), at: Date.now() - 60 * 60 * 1000 };
-  kept.set(key, Response.json(old));
+  kept.set(key, Response.json(old, { headers: first.headers }));
   api['/api/products'] = failures['an error'];
   const page = await visit('/');
   assert.match(page.html, /tee1/);
@@ -223,6 +230,28 @@ test('an old product list is used at once and refreshed afterwards, and a failur
   api['/api/products'] = [200, { data: [], last_page: 1 }];
   await Promise.all((await visit('/')).waiting);
   assert.doesNotMatch((await visit('/')).html, /tee1/);
+});
+
+test('a visit to an unknown product never costs the home page its stored list', async (t) => {
+  fakeCache();
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await visit('/');
+  const list = api['/api/products'];
+  for (const answer of [list, failures['an error']]) {
+    t.mock.timers.tick(2 * 60 * 1000); // Too old for the missing-product check, so it asks again.
+    api['/api/products'] = answer;
+    const asked = calls.length;
+    assert.equal((await visit('/products/nope')).response.status, answer === list ? 404 : 200);
+    assert.ok(calls.slice(asked).includes('/api/products'));
+
+    t.mock.timers.tick(10 * 60 * 1000);
+    // No answer for 2.6 s: home would lose its products if it had to wait for the API.
+    api['/api/products'] = failures['no answer'];
+    const start = performance.now();
+    assert.match((await visit('/')).html, /tee1/);
+    assert.ok(performance.now() - start < 500);
+    assert.match((await visit('/sitemap.xml')).html, /tee1/);
+  }
 });
 
 test('the sitemap lists the home page and the live products only', async () => {

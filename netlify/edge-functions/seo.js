@@ -91,7 +91,8 @@ async function loadProduct(id, url, context) {
 // only counts as missing when the full list loads and it isn't there.
 async function isMissing(id, answer, options) {
   if (answer.status === 404) return true;
-  const list = await shopApi('/api/products', options);
+  // Never judged by an old list: a new product wouldn't be in it. `keepFor` is the one listProducts() uses.
+  const list = await shopApi('/api/products', { ...options, keepFor: WEEK });
   return (
     list?.status === 200 &&
     Array.isArray(list.body.data) &&
@@ -124,7 +125,7 @@ function describeProduct(product, url) {
 async function loadHome(meta, context) {
   let products = [];
   try {
-    products = await listProducts(context, PAGE_WAIT_MS);
+    products = (await listProducts(context, PAGE_WAIT_MS)) ?? [];
   } catch (error) {
     console.error('seo: products left out of the home page:', error);
   }
@@ -132,12 +133,12 @@ async function loadHome(meta, context) {
 }
 
 // The products on the home page. An old list is fine here, because it has no prices: it's refreshed for
-// the next visitor.
+// the next visitor. Null when there's no list at all.
 async function listProducts(context, waitMs) {
   const list = await shopApi('/api/products', {
     context, deadline: Date.now() + waitMs, freshFor: 5 * MINUTE, staleFor: WEEK,
   });
-  if (list?.status !== 200) return [];
+  if (list?.status !== 200) return null;
   return list.body.data.flatMap((product) => {
     const summary = cardSummary(product, isClientProcessable);
     return summary ? [{ id: product.id, title: product.title, image: summary.image }] : [];
@@ -145,7 +146,9 @@ async function listProducts(context, waitMs) {
 }
 
 async function sitemapResponse(request, context) {
-  const products = await listProducts(context, SITEMAP_WAIT_MS).catch(() => []);
+  const products = await listProducts(context, SITEMAP_WAIT_MS).catch(() => null);
+  // A sitemap without the products would tell search engines they're gone. This one makes them try later.
+  if (!products) return new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } });
   const paths = ['/', ...products.map(({ id }) => `/products/${encodeURIComponent(id)}`)];
   return new Response(request.method === 'HEAD' ? null : sitemap(paths), {
     headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' },

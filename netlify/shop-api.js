@@ -9,8 +9,12 @@ const GIVE_UP_MS = 15000;
 
 // GET `path`. Returns { status, body }, or null when there's no answer before `deadline` (a Date.now() time).
 // An answer is reused for `freshFor` seconds. For `staleFor` seconds it's still returned at once, while a
-// new one is fetched for the next visitor.
-export async function shopApi(path, { context, deadline, freshFor, staleFor = 0 }) {
+// new one is fetched for the next visitor. Callers of the same `path` share one stored answer, so they must
+// all pass the same `keepFor` (how many seconds it's stored), however fresh they need it.
+export async function shopApi(
+  path,
+  { context, deadline, freshFor, staleFor = 0, keepFor = Math.max(freshFor, staleFor) },
+) {
   const url = API_URL + path;
   const cache = await openCache();
 
@@ -18,7 +22,7 @@ export async function shopApi(path, { context, deadline, freshFor, staleFor = 0 
   const age = kept ? (Date.now() - kept.at) / 1000 : Infinity;
   if (age < freshFor) return kept;
 
-  const request = fetchAnswer(cache, url, Math.max(freshFor, staleFor)).catch((error) => {
+  const request = fetchAnswer(cache, url, keepFor).catch((error) => {
     // Without the query, which holds the visitor's country.
     console.error(`shop API: ${path.split('?')[0]}: ${error.name}: ${error.message}`);
     return null;
