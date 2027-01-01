@@ -272,3 +272,47 @@ export function imageVariant(product, selectedOptions = {}) {
 
   return chosen ?? pickImaged(enabled);
 }
+
+// --- What the product page opens with ---------------------------------------
+// Also used by netlify/edge-functions/seo.js, so search engines get the same price and pictures as visitors.
+
+// The { optionName: valueId } the page starts with. `phoneId` is the `?phone=` value from the URL: the
+// primary axis is filled in from it when it's one of this product's values, and otherwise left unpicked.
+// Values are reconstructed from the chosen variant by id membership, never by array position.
+export function initialSelection(product, phoneId) {
+  const primary = primaryOption(product);
+  const picked = primary?.values.some((v) => v.id === phoneId) ? phoneId : undefined;
+
+  // Pick a representative variant to default the non-primary axes from.
+  const seedVariant =
+    (picked != null ? defaultEnabledVariantForPhone(product, picked) : null) ??
+    product.variants.find((v) => v.is_enabled && v.is_default) ??
+    product.variants.find((v) => v.is_enabled) ??
+    product.variants[0];
+
+  const selection = optionsFromVariant(product, seedVariant);
+
+  // Force hidden options (gift packaging) to their default regardless of variant.
+  for (const opt of product.options) {
+    if (isHiddenOption(opt)) selection[opt.name] = defaultHiddenValueId(product, opt);
+  }
+
+  if (primary) selection[primary.name] = picked;
+  return selection;
+}
+
+// The enabled variants a visitor can still end up with from this selection: one when everything is
+// picked, more while the primary axis isn't, none when it's out of stock.
+export function offeredVariants(product, selectedOptions) {
+  const chosen = Object.values(selectedOptions).filter((id) => id != null);
+  return enabledVariants(product).filter((v) => chosen.every((id) => v.options.includes(id)));
+}
+
+// The pictures for a selection, default image first so the page opens with the primary mockup angle.
+export function selectionImages(product, selectedOptions) {
+  const images = product?.images ?? [];
+  const variant = imageVariant(product, selectedOptions);
+  const filtered = variant ? images.filter((image) => image.variant_ids?.includes(variant.id)) : [];
+  if (!filtered.length) return images;
+  return [...filtered].sort((a, b) => (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0));
+}

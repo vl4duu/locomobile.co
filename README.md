@@ -55,3 +55,25 @@ Test the function with:
 ```sh
 node --test netlify/access.test.js
 ```
+
+## Search engines
+
+The site is drawn by JavaScript, so `netlify/edge-functions/seo.js` adds what search engines and link previews need
+to the HTML of each page as it's served: title, description, main address, sharing tags, and the text, picture and
+links of the home page and the products. Products also get their price as structured data, in the currency the page
+shows that visitor. A new or changed product in Printify needs no deploy.
+
+- **Titles and descriptions** of pages other than products are in `src/domain/pageMeta.js`. `/about` and `/music` are
+  kept out of search engines there until they have real content.
+- **If the shop API is slow or down**, the page opens without the product extras. It never fails because of them.
+- **`/sitemap.xml`** lists the home page and every product. `public/robots.txt` points to it. Without a product list it
+  answers 503, so search engines try again later.
+- **Unknown addresses and products** still show a page, with status 404.
+- It can't run while the site is hidden, because `access.js` answers first. PR previews show it, and Netlify keeps
+  those out of search engines. Local development doesn't run edge functions.
+
+Test it with:
+
+```sh
+node --test netlify/seo.test.js
+```

@@ -23,14 +23,13 @@
       </div>
 
       <div v-else class="product-grid">
-        <div
+        <!-- Real links, so search engines can follow them. -->
+        <router-link
             v-for="item in catalogItems"
             :key="item.productId"
             class="product-card"
-            role="button"
-            tabindex="0"
-            @click="router.push({ name: 'product-details', params: { id: item.productId } })"
-            @keydown.enter="router.push({ name: 'product-details', params: { id: item.productId } })"
+            :to="{ name: 'product-details', params: { id: item.productId } }"
+            draggable="false"
         >
           <div class="product-image">
             <img :src="item.image" :alt="item.title" draggable="false"/>
@@ -39,7 +38,7 @@
             <h3>{{ item.title }}</h3>
             <p class="price">{{ item.price }}</p>
           </div>
-        </div>
+        </router-link>
       </div>
     </div>
   </div>
@@ -47,15 +46,12 @@
 
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import {useRouter} from 'vue-router';
 import {debugFlags} from '@/utils/debugFlags';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {formatPrice} from '@/domain/price';
 import {cardSummary} from '@/domain/variant';
 import {isClientProcessable} from '@/utils/imageProcessing';
 import {fetchPriced, storefront} from '@/storefront';
-
-const router = useRouter();
 
 const products = ref([]);
 const loading = ref(true);
@@ -287,8 +283,13 @@ h2 {
 }
 
 
-.product-card {
-  cursor: pointer;
+/* Undoes the site's link styles (main.css). */
+.product-card,
+.product-card:hover {
+  padding: 0;
+  background: none;
+  color: inherit;
+  transition: none;
 }
 
 .product-card:focus {

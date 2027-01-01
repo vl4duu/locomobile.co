@@ -1,6 +1,7 @@
 <script setup>
 import CancelledCheckoutNotice from "@/components/CancelledCheckoutNotice.vue";
 import ProductCatalog from "@/components/ProductCatalog.vue";
+import {HOME_HEADING} from "@/domain/pageMeta";
 import {defineAsyncComponent, ref} from 'vue'
 
 // three.js (~600 KB) lives in its own chunk so it doesn't hold up the rest of the page.
@@ -11,6 +12,7 @@ const showScene = ref(false);
 
 <template>
   <div class="home-view">
+    <h1 class="heading">{{ HOME_HEADING }}</h1>
     <CancelledCheckoutNotice class="cancelled-region"/>
     <div class="scene-container" :class="{ 'fade-in': showScene }">
       <ThreeGLBScene :visible="showScene" @loaded="showScene = true"/>
@@ -24,6 +26,16 @@ const showScene = ref(false);
   width: 100%;
   margin: 0;
   padding: 0;
+}
+
+/* For screen readers and search engines: the lettering in the nav bar is a picture. */
+.heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .cancelled-region {
