@@ -55,9 +55,53 @@
         </div>
 
         <div class="cart-footer">
+          <form class="discount" @submit.prevent="submitCode">
+            <label for="discount-code">DISCOUNT CODE</label>
+            <div class="discount-entry">
+              <input
+                id="discount-code"
+                v-model="codeInput"
+                :readonly="!!cart.discountCode"
+                maxlength="100"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                aria-describedby="discount-message"
+              />
+              <!-- One button, so the keyboard focus stays on it when its job changes. -->
+              <button
+                type="button"
+                class="discount-btn"
+                :aria-disabled="discount.checking"
+                @click="cart.discountCode ? removeCode() : submitCode()"
+              >
+                {{ discount.checking ? 'CHECKING...' : cart.discountCode ? 'REMOVE' : 'APPLY' }}
+              </button>
+            </div>
+            <!-- Always in the page, so screen readers announce what changes in it. -->
+            <p id="discount-message" role="status" class="discount-message">
+              {{ discount.message }}
+              <span v-if="discount.applied" class="visually-hidden">
+                Code {{ discount.applied.code }} applied. {{ money(discount.applied.discount) }} off.
+                New total {{ money(discount.applied.total) }}.
+              </span>
+            </p>
+            <button v-if="discount.unchecked" type="button" class="retry-btn" @click="retryCode">TRY AGAIN</button>
+          </form>
+
+          <template v-if="discount.applied">
+            <div class="total-part">
+              <span>SUBTOTAL</span>
+              <span>{{ money(discount.applied.subtotal) }}</span>
+            </div>
+            <div class="total-part">
+              <span>DISCOUNT ({{ discount.applied.code }})</span>
+              <span>−{{ money(discount.applied.discount) }}</span>
+            </div>
+          </template>
           <div class="total">
             <span>TOTAL</span>
-            <span>{{ cart.formattedTotal }}</span>
+            <span>{{ discount.applied ? money(discount.applied.total) : cart.formattedTotal }}</span>
           </div>
           <p v-if="cart.confirmNotice" class="notice confirm-notice" role="alert">{{ cart.confirmNotice }}</p>
           <p v-if="cart.hasUnavailable" class="checkout-warning">
@@ -78,9 +122,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, nextTick, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { cart, hasPrice, rememberCheckout, revalidateCart } from '@/cart';
+import { useDiscount } from '@/discount';
 import { formatPrice } from '@/domain/price';
 
 const router = useRouter();
@@ -98,8 +143,31 @@ const refreshing = computed(() => !storefront.currency || cart.refreshing > 0);
 const missingPrices = computed(() => cart.availableItems.some((item) => !hasPrice(item)));
 
 const checkoutDisabled = computed(
-  () => loading.value || cart.total === null || cart.hasUnavailable,
+  () => loading.value || discount.checking || cart.total === null || cart.hasUnavailable,
 );
+
+const discount = useDiscount();
+const codeInput = ref(cart.discountCode);
+// Cleared when the code is removed or the basket emptied, but not when it's refused: a typo can be corrected.
+watch(() => cart.discountCode, (code) => { if (code || !discount.message) codeInput.value = code; });
+const money = (amount) => formatPrice(amount, discount.applied.currency, discount.applied.decimals);
+
+function submitCode() {
+  if (!cart.discountCode) discount.apply(codeInput.value);
+}
+
+async function removeCode() {
+  if (discount.checking) return;
+  discount.remove();
+  await nextTick();
+  document.getElementById('discount-code')?.focus();
+}
+
+function retryCode() {
+  // The button is about to go.
+  document.getElementById('discount-code')?.focus();
+  discount.retry();
+}
 
 // Re-check availability/prices whenever the basket is opened.
 onMounted(revalidateCart);
@@ -124,10 +192,15 @@ const handleCheckout = async () => {
         })),
         currency: storefront.currency,
         expectedTotal: cart.total,
+        ...(discount.applied && {
+          discountCode: discount.applied.code,
+          expectedDiscountedTotal: discount.applied.total,
+        }),
       }),
     });
 
     const data = await response.json();
+    if (discount.refuse(data.code, true)) return;
     if (data.url) {
       rememberCheckout(data.url);
       window.location.href = data.url;
@@ -144,6 +217,12 @@ const handleCheckout = async () => {
       // Before the refresh, which can replace it: the currency may go off offer meanwhile.
       cart.confirmNotice = 'Prices have changed. Please check the new total, then check out again.'
       await revalidateCart()
+    } else if (response.status === 409 && data.code === 'discount_changed') {
+      // Unless the basket changed meanwhile: then it's being checked again.
+      if (data.discount.subtotal === cart.total) discount.applied = data.discount;
+      cart.confirmNotice = 'Your discount has changed. Please check the new total, then check out again.'
+    } else if (data.code === 'code_check_failed') {
+      discount.fail(true)
     } else if (response.status === 400 && data.code === 'currency_unavailable') {
       // cart.js sees the change, says so and refreshes the prices.
       fallBackToDollars()
@@ -393,6 +472,103 @@ h1 {
 .cart-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.2);
   padding-top: 30px;
+}
+
+.discount {
+  margin-bottom: 30px;
+}
+
+.discount label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+}
+
+.discount-entry {
+  display: flex;
+}
+
+.discount-entry input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-right: none;
+  border-radius: 0;
+  color: white;
+  font-family: inherit;
+  /* iPhones zoom in on a smaller one. */
+  font-size: 1rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.discount-entry input:read-only {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.discount-btn {
+  min-width: 124px;
+  padding: 10px 12px;
+  background: none;
+  border: 1px solid white;
+  color: white;
+  font-family: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.discount-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.discount-btn:hover:not([aria-disabled='true']) {
+  background: white;
+  color: black;
+}
+
+.discount-entry input:focus-visible,
+.discount-btn:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.discount-message {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+}
+
+.discount .retry-btn {
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.total-part {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.total-part span:last-child {
+  flex-shrink: 0;
 }
 
 .total {
