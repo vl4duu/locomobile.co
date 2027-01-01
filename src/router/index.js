@@ -9,6 +9,7 @@ import CookiesView from '@/views/CookiesView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import { cart } from '@/cart'
 import { getLenis } from '@/lenis'
+import { NOT_FOUND_TITLE, SITE_URL, pageMeta } from '@/domain/pageMeta'
 
 const routes = [
   { path: '/', name: 'home', component: HomeView },
@@ -50,6 +51,19 @@ function scrollToShop(smooth) {
   lenis.resize()
   lenis.scrollTo('#shop', { offset: -150, immediate: !smooth })
 }
+
+// The first page's title comes with its HTML (netlify/edge-functions/seo.js), except where that doesn't
+// run. A product page sets its own title once the product has loaded.
+router.afterEach((to, from) => {
+  const isFirst = !from.matched.length
+  if (!isFirst && to.path === from.path) return
+  const isProduct = to.name === 'product-details'
+  if (!(isFirst && isProduct)) {
+    document.title = isProduct ? 'Locomobile' : (pageMeta(to.path)?.title ?? NOT_FOUND_TITLE)
+  }
+  // Phones share this address instead of the one in the address bar.
+  if (!isFirst) document.querySelector('link[rel=canonical]')?.setAttribute('href', SITE_URL + to.path)
+})
 
 router.afterEach((to, from) => {
   const lenis = getLenis()

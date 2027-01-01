@@ -31,18 +31,17 @@
               :class="{ active: currentImageIndex === index }"
               @click="currentImageIndex = index"
             >
-              <img :src="image.src" :alt="product.title" class="thumbnail-image" />
+              <img :src="image.src" :alt="`${product.title}, picture ${index + 1}`" class="thumbnail-image" />
             </div>
           </div>
         </div>
 
         <div class="product-info">
-          <h2 class="product-title">{{ product.title }}</h2>
+          <h1 class="product-title">{{ product.title }}</h1>
           <p v-if="!noPrimaryPicked && selectedPrimaryTitle" class="product-subtitle">{{ selectedPrimaryTitle }}</p>
 
           <div class="product-price">
-            <span v-if="noPrimaryPicked" class="price-hint">Select a {{ primaryNoun }}</span>
-            <span v-else-if="primaryOutOfStock || comboOutOfStock" class="price-oos">Out of stock</span>
+            <span v-if="offered.length === 0" class="price-oos">Out of stock</span>
             <span v-else>{{ displayPrice }}</span>
           </div>
 
@@ -125,15 +124,16 @@ import {
   availableValueIds,
   resolveVariant,
   imageVariant,
-  defaultEnabledVariantForPhone,
-  optionsFromVariant,
   isHiddenOption,
-  defaultHiddenValueId,
+  initialSelection,
+  offeredVariants,
+  selectionImages,
 } from '@/domain/variant';
 
 const router = useRouter();
 const route = useRoute();
 import { fetchPriced, storefront } from '@/storefront';
+import { productTitle } from '@/domain/pageMeta';
 import ShippingNotice from '@/components/ShippingNotice.vue';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -171,6 +171,10 @@ const fetchProduct = async () => {
 };
 
 watch(() => storefront.currency, fetchProduct, { immediate: true });
+
+watch(product, (loaded) => {
+  document.title = productTitle(loaded);
+});
 
 // Labels come from the product's own option names (a hoodie says "Sizes", a
 // phone case says "Phone case sizes") — never hard-coded.
@@ -236,32 +240,9 @@ const primaryFromQuery = () => {
 };
 
 // Seed selection once the product arrives (and re-seed if the route id changes).
-// Values are reconstructed from the chosen variant by id membership, never by
-// array position (variant.options order may differ from product.options order).
 watch(product, (newProduct) => {
   if (!newProduct?.options || !newProduct?.variants) return;
-
-  const queryPrimary = primaryFromQuery();
-  const primaryName = primaryOpt.value?.name;
-
-  // Pick a representative variant to default the non-primary axes from.
-  const seedVariant =
-    (queryPrimary != null ? defaultEnabledVariantForPhone(newProduct, queryPrimary) : null) ??
-    newProduct.variants.find((v) => v.is_enabled && v.is_default) ??
-    newProduct.variants.find((v) => v.is_enabled) ??
-    newProduct.variants[0];
-
-  const base = optionsFromVariant(newProduct, seedVariant);
-
-  // Force hidden options (gift packaging) to their default regardless of variant.
-  for (const opt of newProduct.options) {
-    if (isHiddenOption(opt)) base[opt.name] = defaultHiddenValueId(newProduct, opt);
-  }
-
-  // The primary axis: pre-filled from the URL, otherwise left unpicked.
-  if (primaryName) base[primaryName] = queryPrimary != null ? queryPrimary : undefined;
-
-  selectedOptions.value = base;
+  selectedOptions.value = initialSelection(newProduct, Number(route.query.phone ?? NaN));
 }, { immediate: true });
 
 // Keep the URL in sync when the primary value changes (and react to back/forward).
@@ -328,21 +309,19 @@ const cannotShip = computed(
 const imgVariant = computed(() => imageVariant(product.value, selectedOptions.value));
 watch(imgVariant, () => { currentImageIndex.value = 0; });
 
-const variantImages = computed(() => {
-  if (!product.value?.images) return [];
-  const iv = imgVariant.value;
-  if (!iv) return product.value.images;
-  const filtered = product.value.images.filter((image) => image.variant_ids?.includes(iv.id));
-  if (!filtered.length) return product.value.images;
-  // Default image first so the hero shows the primary mockup angle.
-  return [...filtered].sort((a, b) => (b.is_default ? 1 : 0) - (a.is_default ? 1 : 0));
-});
+const variantImages = computed(() => selectionImages(product.value, selectedOptions.value));
 
 const currentImage = computed(() => variantImages.value[currentImageIndex.value]?.src);
 
-const displayPrice = computed(() =>
-  formatPrice(selectedVariant.value?.price || 0, product.value?.currency, product.value?.decimals),
-);
+// Until the size is picked there can be several prices, so show where they start, as the catalog does.
+// The edge function gives search engines the same prices (netlify/edge-functions/seo.js).
+const offered = computed(() => offeredVariants(product.value, selectedOptions.value));
+const displayPrice = computed(() => {
+  const prices = offered.value.map((v) => v.price);
+  const from = Math.min(...prices);
+  const text = formatPrice(from, product.value?.currency, product.value?.decimals);
+  return prices.some((price) => price > from) ? `From ${text}` : text;
+});
 
 const buyDisabled = computed(
   () =>
@@ -476,11 +455,6 @@ const handleBuy = () => {
   font-size: 2rem;
   font-weight: 700;
   margin-bottom: 2rem;
-}
-
-.price-hint {
-  color: #888;
-  font-weight: 600;
 }
 
 .price-oos {

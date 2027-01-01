@@ -1,5 +1,7 @@
 <template>
-  <p class="shipping-notice"><slot /></p>
+  <!-- data-nosnippet keeps this out of Google's results: Google visits from a country we don't ship to.
+       It doesn't work on a <p>. -->
+  <div class="shipping-notice" data-nosnippet><slot /></div>
 </template>
 
 <style scoped>
