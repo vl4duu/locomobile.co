@@ -16,7 +16,7 @@
       </div>
 
       <div v-else-if="error" class="status-message error">
-        <p>Error: {{ error }}</p>
+        <h1>Error: {{ error }}</h1>
         <button @click="fetchProduct" class="retry-button">Retry</button>
       </div>
 
@@ -531,6 +531,10 @@ const handleBuy = () => {
   justify-content: center;
   height: 50vh;
   font-size: 1.5rem;
+}
+
+.status-message h1 {
+  font-size: inherit;
 }
 
 .spinner {
